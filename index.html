@@ -30,7 +30,7 @@
 <div class="ui" id="hint">摇杆 / WASD 移动 · 拖动转视角 · 靠近床和窗台按跳</div>
 <div class="ui" id="subtitle"><div class="en">Morning! Careful, the Bludger bites.</div><div class="zh">早安！小心，游走球咬人。</div></div>
 <div class="ui" id="joy"><div id="stick"></div></div><button class="ui" id="jump">跳</button>
-<div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 猫 混元3D生成 · 骨骼动画 Vinish CC BY</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
+<div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 猫 Vinish CC BY</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -210,10 +210,14 @@ function glowSprite(x,y,z,s,op=.55){const m=new THREE.Sprite(new THREE.SpriteMat
 const backdropMats={};
 for(const[name,file]of[['dawn','backdrop-dawn.jpg'],['dusk','backdrop-dusk.jpg'],['night','backdrop-night.jpg']]){
  const t=new THREE.TextureLoader().load('assets-opt/'+file);t.colorSpace=THREE.SRGBColorSpace;
+ /* mirrored tiling: period ~45.8deg so all three windows (-42/0/+42) face the castle+lake centre of the painting at equal brightness */
+ t.wrapS=THREE.MirroredRepeatWrapping;t.repeat.x=3;t.offset.x=0;
  const m=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:name==='dawn'?1:0,fog:false,toneMapped:false,depthWrite:false});
+ m.color.setRGB(1.18,1.14,1.10);
  backdropMats[name]=m;
- const main=new THREE.Mesh(new THREE.CylinderGeometry(34,34,36,48,1,true,Math.PI-1.65,3.3),m);
- main.position.set(0,8,0);m.side=THREE.BackSide;scene.add(main);
+ /* height/centre chosen so the window band (y .94-3.4) sees lake+castle+sky, not the dark forest strip at the painting's bottom */
+ const main=new THREE.Mesh(new THREE.CylinderGeometry(34,34,13,64,1,true,Math.PI-1.2,2.4),m);
+ main.position.set(0,2.4,0);m.side=THREE.BackSide;scene.add(main);
 }
 /* ---------- room shell ---------- */
 const floor=mesh(new THREE.CircleGeometry(R,64),M.floor);floor.rotation.x=-Math.PI/2;floor.castShadow=false;scene.add(floor);
@@ -238,6 +242,7 @@ function arcWall(a0,a1,y0,y1,r=R,mat=M.stone){
 const WIN=[-42,0,42],WIN_HALF=7.2;
 let segs=[[-180,180]];
 for(const a of WIN){const next=[];for(const[s,e]of segs){
+ if(e<=a-WIN_HALF||s>=a+WIN_HALF){next.push([s,e]);continue}
  if(a-WIN_HALF>s)next.push([s,a-WIN_HALF]);if(a+WIN_HALF<e)next.push([a+WIN_HALF,e])}segs=next}
 for(const[s,e]of segs)arcWall(s,e,0,WALL);
 for(const a of WIN){arcWall(a-WIN_HALF,a+WIN_HALF,0,.92);arcWall(a-WIN_HALF,a+WIN_HALF,3.42,WALL)}
@@ -270,26 +275,36 @@ function archShape(w,y0,y1){const s=new THREE.Shape(),hw=w/2;
 for(const a of WIN){
  const g=new THREE.Group();g.position.copy(polar(a,R-.30,0));g.rotation.y=a*D;scene.add(g);
  /* local +z = into the room, -z = outside */
- {const outer=new THREE.Shape();outer.moveTo(-1.3,.84);outer.lineTo(1.3,.84);outer.lineTo(1.3,3.5);outer.lineTo(-1.3,3.5);outer.closePath();
+ {const outer=new THREE.Shape();outer.moveTo(-1.58,.70);outer.lineTo(1.58,.70);outer.lineTo(1.58,3.62);outer.lineTo(-1.58,3.62);outer.closePath();
   outer.holes.push(archShape(1.66,.94,2.45));
   const filler=new THREE.Mesh(new THREE.ShapeGeometry(outer,24),
    new THREE.MeshStandardMaterial({map:stoneDiff,normalMap:stoneNor,roughness:1,color:0x7d6c56}));
-  filler.receiveShadow=true;g.add(filler)}
- for(const sx of[-1,1]){const jamb=box(.16,2.62,.62,M.woodDark,sx*1.02,2.16,-.18);
+  filler.position.z=-.12;filler.receiveShadow=true;g.add(filler)}
+ /* side reveals closing the gap between flat filler and curved wall */
+ for(const sx of[-1,1]){const rev=box(.12,2.95,.72,M.woodDark,sx*1.50,2.16,-.24);
+  rev.rotation.y=-sx*.17;g.add(rev);
+  const jamb=box(.16,2.62,.62,M.woodDark,sx*1.02,2.16,-.18);
   jamb.rotation.y=-sx*.16;g.add(jamb)}
  const glass=new THREE.Mesh(new THREE.ShapeGeometry(archShape(1.66,.94,2.45),24),
   new THREE.MeshStandardMaterial({color:0xfff0d0,transparent:true,opacity:.05,roughness:.1,metalness:.1,side:THREE.DoubleSide}));
- glass.position.z=-.10;g.add(glass);
+ glass.position.z=-.20;g.add(glass);
  const arch=mesh(new THREE.TorusGeometry(.86,.07,10,36,Math.PI),M.woodDark,0,2.45,.03);g.add(arch);
  const arch2=mesh(new THREE.TorusGeometry(.75,.022,8,36,Math.PI),M.brass,0,2.45,.05);g.add(arch2);
  for(const dx of[-.86,.86])g.add(box(.13,1.56,.18,M.woodDark,dx,1.70,.02));
- g.add(box(2.15,.11,.52,M.wood,0,.92,.10));
- g.add(box(2.3,.07,.6,M.woodDark,0,.845,.08));
+ /* sill boards reach back into the wall; corbel brackets + apron support them */
+ g.add(box(2.15,.11,.74,M.wood,0,.92,-.01));
+ g.add(box(2.3,.07,.78,M.woodDark,0,.845,-.03));
+ g.add(box(2.05,.30,.07,M.woodDark,0,.66,-.30));
+ for(const sx of[-1,1]){
+  g.add(box(.13,.42,.07,M.woodDark,sx*.72,.62,-.28));
+  const corbel=box(.11,.09,.62,M.woodDark,sx*.72,.70,-.02);
+  corbel.rotation.x=-.72;g.add(corbel);
+  g.add(box(.15,.07,.16,M.wood,sx*.72,.815,.20))}
  /* diamond lattice sits in the opening, ends hidden behind filler */
- g.add(box(.05,2.3,.05,M.iron,0,2.05,-.07));
- g.add(box(1.66,.05,.05,M.iron,0,1.72,-.07));
+ g.add(box(.05,2.3,.05,M.iron,0,2.05,-.16));
+ g.add(box(1.66,.05,.05,M.iron,0,1.72,-.16));
  for(let i=-2;i<=2;i++){for(const sd of[-1,1]){
-  const bar=box(.015,2.35,.015,M.iron,i*.36,2.02,-.07);bar.rotation.z=sd*.60;g.add(bar)}}
+  const bar=box(.015,2.35,.015,M.iron,i*.36,2.02,-.16);bar.rotation.z=sd*.60;g.add(bar)}}
  /* curtains tied back, inside the room */
  for(const sx of[-1,1]){
   const cur=mesh(new THREE.PlaneGeometry(.52,2.42,18,20),M.wine,sx*1.04,2.14,.30);
@@ -768,7 +783,7 @@ addEventListener('resize',resize);resize();
 /* debug hooks for screenshot acceptance */
 window.__setTime=setTime;window.__catState=catState;window.__platforms=platforms;window.__jump=jump;
 {const q=new URLSearchParams(location.search);
- if(q.get('t'))setTime(q.get('t'));
+ if(q.get('t')){setTime(q.get('t'));cur=JSON.parse(JSON.stringify(target));for(const n in backdropMats)backdropMats[n].opacity=n===curName?1:0}
  if(q.get('yaw'))yaw=parseFloat(q.get('yaw'));
  if(q.get('pitch'))pitch=parseFloat(q.get('pitch'));
  if(q.get('x'))catState.pos.x=parseFloat(q.get('x'));
