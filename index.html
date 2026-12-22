@@ -239,7 +239,7 @@ function arcWall(a0,a1,y0,y1,r=R,mat=M.stone){
  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
  const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m}
-const WIN=[-42,0,42],WIN_HALF=7.2;
+const WIN=[-42,0,42],WIN_HALF=8.6;
 let segs=[[-180,180]];
 for(const a of WIN){const next=[];for(const[s,e]of segs){
  if(e<=a-WIN_HALF||s>=a+WIN_HALF){next.push([s,e]);continue}
@@ -273,28 +273,28 @@ function archShape(w,y0,y1){const s=new THREE.Shape(),hw=w/2;
  s.moveTo(-hw,y0);s.lineTo(-hw,y1);s.quadraticCurveTo(-hw,y1+hw*.95,0,y1+hw*1.12);
  s.quadraticCurveTo(hw,y1+hw*.95,hw,y1);s.lineTo(hw,y0);s.closePath();return s}
 for(const a of WIN){
- const g=new THREE.Group();g.position.copy(polar(a,R-.30,0));g.rotation.y=a*D;scene.add(g);
+ const g=new THREE.Group();g.position.copy(polar(a,R-.30,0));g.rotation.y=-a*D;scene.add(g); /* local +z inward: polar(a) needs rotation.y=-a, +a turned side windows 84deg edge-on = narrow vertical slit */
  /* local +z = into the room, -z = outside */
- {const outer=new THREE.Shape();outer.moveTo(-1.58,.70);outer.lineTo(1.58,.70);outer.lineTo(1.58,3.62);outer.lineTo(-1.58,3.62);outer.closePath();
-  outer.holes.push(archShape(1.66,.94,2.45));
+ {const outer=new THREE.Shape();outer.moveTo(-1.74,.70);outer.lineTo(1.74,.70);outer.lineTo(1.74,3.62);outer.lineTo(-1.74,3.62);outer.closePath();
+  outer.holes.push(archShape(1.92,.94,2.32));
   const filler=new THREE.Mesh(new THREE.ShapeGeometry(outer,24),
    new THREE.MeshStandardMaterial({map:stoneDiff,normalMap:stoneNor,roughness:1,color:0x7d6c56}));
   filler.position.z=-.12;filler.receiveShadow=true;g.add(filler)}
  /* side reveals closing the gap between flat filler and curved wall */
- for(const sx of[-1,1]){const rev=box(.12,2.95,.72,M.woodDark,sx*1.50,2.16,-.24);
+ for(const sx of[-1,1]){const rev=box(.12,2.95,.72,M.woodDark,sx*1.66,2.16,-.24);
   rev.rotation.y=-sx*.17;g.add(rev);
-  const jamb=box(.16,2.62,.62,M.woodDark,sx*1.02,2.16,-.18);
+  const jamb=box(.16,2.62,.62,M.woodDark,sx*1.14,2.16,-.18);
   jamb.rotation.y=-sx*.16;g.add(jamb)}
- const glass=new THREE.Mesh(new THREE.ShapeGeometry(archShape(1.66,.94,2.45),24),
+ const glass=new THREE.Mesh(new THREE.ShapeGeometry(archShape(1.92,.94,2.32),24),
   new THREE.MeshStandardMaterial({color:0xfff0d0,transparent:true,opacity:.05,roughness:.1,metalness:.1,side:THREE.DoubleSide}));
  glass.position.z=-.20;g.add(glass);
- const arch=mesh(new THREE.TorusGeometry(.86,.07,10,36,Math.PI),M.woodDark,0,2.45,.03);g.add(arch);
- const arch2=mesh(new THREE.TorusGeometry(.75,.022,8,36,Math.PI),M.brass,0,2.45,.05);g.add(arch2);
- for(const dx of[-.86,.86])g.add(box(.13,1.56,.18,M.woodDark,dx,1.70,.02));
+ const arch=mesh(new THREE.TorusGeometry(.99,.07,10,36,Math.PI),M.woodDark,0,2.32,.03);g.add(arch);
+ const arch2=mesh(new THREE.TorusGeometry(.88,.022,8,36,Math.PI),M.brass,0,2.32,.05);g.add(arch2);
+ for(const dx of[-.99,.99])g.add(box(.13,1.44,.18,M.woodDark,dx,1.64,.02));
  /* sill boards reach back into the wall; corbel brackets + apron support them */
- g.add(box(2.15,.11,.74,M.wood,0,.92,-.01));
- g.add(box(2.3,.07,.78,M.woodDark,0,.845,-.03));
- g.add(box(2.05,.30,.07,M.woodDark,0,.66,-.30));
+ g.add(box(2.45,.11,.74,M.wood,0,.92,-.01));
+ g.add(box(2.6,.07,.78,M.woodDark,0,.845,-.03));
+ g.add(box(2.35,.30,.07,M.woodDark,0,.66,-.30));
  for(const sx of[-1,1]){
   g.add(box(.13,.42,.07,M.woodDark,sx*.72,.62,-.28));
   const corbel=box(.11,.09,.62,M.woodDark,sx*.72,.70,-.02);
@@ -302,20 +302,20 @@ for(const a of WIN){
   g.add(box(.15,.07,.16,M.wood,sx*.72,.815,.20))}
  /* diamond lattice sits in the opening, ends hidden behind filler */
  g.add(box(.05,2.3,.05,M.iron,0,2.05,-.16));
- g.add(box(1.66,.05,.05,M.iron,0,1.72,-.16));
+ g.add(box(1.92,.05,.05,M.iron,0,1.66,-.16));
  for(let i=-2;i<=2;i++){for(const sd of[-1,1]){
-  const bar=box(.015,2.35,.015,M.iron,i*.36,2.02,-.16);bar.rotation.z=sd*.60;g.add(bar)}}
+  const bar=box(.015,2.35,.015,M.iron,i*.42,2.02,-.16);bar.rotation.z=sd*.60;g.add(bar)}}
  /* curtains tied back, inside the room */
  for(const sx of[-1,1]){
-  const cur=mesh(new THREE.PlaneGeometry(.52,2.42,18,20),M.wine,sx*1.04,2.14,.30);
+  const cur=mesh(new THREE.PlaneGeometry(.46,2.42,18,20),M.wine,sx*1.20,2.14,.30);
   const pos=cur.geometry.attributes.position;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),v=(y+1.21)/2.42;
    pos.setX(i,x*(1-.48*Math.exp(-((v-.30)**2)/.018)));
    pos.setZ(i,Math.sin((x+.28)/.56*Math.PI*7)*.06)}
   cur.geometry.computeVertexNormals();g.add(cur);
-  const tie=mesh(new THREE.TorusGeometry(.12,.022,8,18),M.gold,sx*1.04,1.42,.30);tie.rotation.x=Math.PI/2;g.add(tie)}
- const rod=cyl(.025,.025,2.35,M.brass,0,3.42,.30);rod.rotation.z=Math.PI/2;g.add(rod);
- for(const sx of[-1,1])g.add(sph(.055,M.gold,sx*1.20,3.42,.30));
+  const tie=mesh(new THREE.TorusGeometry(.12,.022,8,18),M.gold,sx*1.20,1.42,.30);tie.rotation.x=Math.PI/2;g.add(tie)}
+ const rod=cyl(.025,.025,2.70,M.brass,0,3.42,.30);rod.rotation.z=Math.PI/2;g.add(rod);
+ for(const sx of[-1,1])g.add(sph(.055,M.gold,sx*1.38,3.42,.30));
  /* sill plant + books + lantern resting on the sill board (top y=.975) */
  const pot=cyl(.11,.085,.17,std(0x9a5a3a,.9),-.55,1.06,.12);g.add(pot);
  for(let i=0;i<9;i++){const leaf=sph(.085,i%2?M.leaf:M.leaf2,-.55+(rnd()-.5)*.24,1.23+rnd()*.16,.12+(rnd()-.5)*.18);
@@ -326,7 +326,7 @@ for(const a of WIN){
  /* light shaft + floor patch */
  const sm=new THREE.MeshBasicMaterial({map:shaftTex,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
  shaftMats.push(sm);
- const shaft=new THREE.Mesh(new THREE.PlaneGeometry(1.45,5.2),sm);
+ const shaft=new THREE.Mesh(new THREE.PlaneGeometry(1.75,5.2),sm);
  const sp=polar(a,R-1.9,1.85);shaft.position.copy(sp);shaft.rotation.set(.72,a*D,0,'YXZ');scene.add(shaft);
  const pm=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending});
  patchMats.push(pm);
@@ -334,7 +334,7 @@ for(const a of WIN){
  const pp=polar(a,R-3.1,.025);patch.position.copy(pp);patch.rotation.set(-Math.PI/2,0,a*D);scene.add(patch);
  sillSpots.push(polar(a,R-.62,1.0));
  const sp2=polar(a,R-.62,0);
- platforms.push({x:sp2.x,z:sp2.z,ry:-a*D,hx:.95,hz:.34,top:1.0,stand:true,name:'sill'});
+ platforms.push({x:sp2.x,z:sp2.z,ry:-a*D,hx:1.12,hz:.34,top:1.0,stand:true,name:'sill'});
 }
 /* dust motes */
 const dustGeo=new THREE.BufferGeometry(),dustPos=[];
