@@ -30,7 +30,7 @@
 <div class="ui" id="hint">摇杆 / WASD 移动 · 拖动转视角 · 靠近床和窗台按跳</div>
 <div class="ui" id="subtitle"><div class="en">Morning! Careful, the Bludger bites.</div><div class="zh">早安！小心，游走球咬人。</div></div>
 <div class="ui" id="joy"><div id="stick"></div></div><button class="ui" id="jump">跳</button>
-<div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 猫 Evil_Katz CC BY · 骨骼动画 Vinish CC BY</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
+<div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 床 JmCVoyager CC BY · 炉 CC BY · 猫 Evil_Katz CC BY · 骨骼动画 Vinish CC BY</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -497,7 +497,7 @@ async function buildHeroes(){
  await Promise.all(essential.map(async n=>{try{loaded[n]=await loadGLB(n+'.glb')}catch(e){console.warn(n,e)}
   setProgress(++doneCount,essential.length+2)}));
  function placeAllAgain(loaded){
- const DIMS={bed:[1.65,2.35,2.09,.82],stove:[1.01,4.17,1.07,0],nightstand:[.57,.70,.42,.74],
+ const DIMS={bed:[1.65,2.35,2.09,.73],stove:[0.89,3.67,1.08,0],nightstand:[.57,.70,.42,.74],
   chest:[.96,.62,.52,.60],suitcase:[1.61,.57,.24,.36],table:[1.80,.55,.66,.56],bench:[1.16,.89,.50,.54],
   cabinet:[1.72,2.36,1.13,0],bookshelf:[1.37,2.06,.58,0],armchair:[.85,1.07,.77,.47],
   'coffee-table':[1.54,.52,.97,.50],'rocking-chair':[.71,.99,.83,.47],sofa:[1.57,.80,.66,.47],
@@ -535,15 +535,15 @@ async function buildHeroes(){
  (placingPhase===0&&addLampLight(0,3.6,2.7,6));(placingPhase===0&&glowSprite(0,3.8,2.7,2.2,.35));
  /* beds radial: Ash east(82) Maeve west(-82) Dottie SW(-148) Nora SE(148) */
  const bedDefs=[
-  {a:82,kind:'ash',tint:{canopyWine:0xb03a4e,canopyWineDark:0x8e2438,throwMat:0xc04a5e,pillowMat:0xc85a6a}},
-  {a:-82,kind:'maeve',tint:{canopyWine:0x51683f,canopyWineDark:0x3c5230,throwMat:0x5f7a4a,pillowMat:0x74905c}},
-  {a:-148,kind:'dottie',tint:{canopyWine:0x7e3a56,canopyWineDark:0x5c2a40,throwMat:0x8e4a66,pillowMat:0xa05a76}},
-  {a:148,kind:'nora',tint:{canopyWine:0x4a4a72,canopyWineDark:0x363656,throwMat:0x5a5a86,pillowMat:0x6a6a96}}];
+  {a:82,kind:'ash',tint:{canopyWine:0xb03a4e,canopyWineDark:0x8e2438,throwMat:0x8e2438,pillowMat:0xc85a6a}},
+  {a:-82,kind:'maeve',tint:{canopyWine:0x51683f,canopyWineDark:0x3c5230,throwMat:0x435c33,pillowMat:0x74905c}},
+  {a:-148,kind:'dottie',tint:{canopyWine:0x7e3a56,canopyWineDark:0x5c2a40,throwMat:0x5c2a40,pillowMat:0xa05a76}},
+  {a:148,kind:'nora',tint:{canopyWine:0x4a4a72,canopyWineDark:0x363656,throwMat:0x363656,pillowMat:0x6a6a96}}];
  for(const def of bedDefs){
   const c=polar(def.a,5.35,0);
   const bed=place('bed',c.x,c.z,-def.a*D+Math.PI,1.02,0,def.tint);
   const ux=Math.sin(def.a*D),uz=-Math.cos(def.a*D);
-  (placingPhase===0&&bedZones.push({cx:c.x,cz:c.z,ux,uz,hw:.8,hl:1.15,top:.82}));
+  (placingPhase===0&&bedZones.push({cx:c.x,cz:c.z,ux,uz,hw:.8,hl:1.15,top:.73}));
   (placingPhase===0&&obstacles.push({x:c.x,z:c.z,r:1.3}));
   /* nightstand beside head */
   const side=def.a>0?-1:1;
