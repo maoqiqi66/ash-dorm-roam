@@ -247,8 +247,8 @@ for(const a of WIN){const next=[];for(const[s,e]of segs){
 for(const[s,e]of segs)arcWall(s,e,0,WALL);
 for(const a of WIN){arcWall(a-WIN_HALF,a+WIN_HALF,0,.92);arcWall(a-WIN_HALF,a+WIN_HALF,3.42,WALL)}
 /* wainscot + pilasters + beams */
-arcWall(-180,180,.02,.92,R-.06,M.woodDark);
-for(let a=-180;a<180;a+=30){if(WIN.some(w=>Math.abs(((a-w+540)%360)-180)<14))continue;
+arcWall(-171,171,.02,.92,R-.06,M.woodDark); /* gap at south door */
+for(let a=-180;a<180;a+=30){if(Math.abs(a)===180)continue;if(WIN.some(w=>Math.abs(((a-w+540)%360)-180)<14))continue;
  const p=polar(a,R-.10,0),g=new THREE.Group();g.position.copy(p);g.rotation.y=a*D;
  const pilMat=new THREE.MeshStandardMaterial({map:stoneDiff,normalMap:stoneNor,roughness:1,color:0x6b5a46});
  g.add(box(.30,WALL,.18,pilMat,0,WALL/2,0),box(.42,.22,.26,M.woodDark,0,WALL-.12,0),
@@ -263,9 +263,9 @@ const hub=mesh(new THREE.TorusGeometry(.36,.08,10,28),M.woodDeep,0,WALL+2.62,0);
 /* door south */
 {const g=new THREE.Group();const p=polar(180,R-.1,0);g.position.copy(p);g.rotation.y=Math.PI;
  g.add(box(1.3,2.75,.12,M.woodDeep,0,1.37,0));
- for(const dx of[-.4,0,.4])g.add(box(.06,2.5,.04,M.woodDark,dx,1.3,-.08));
+ for(const dx of[-.4,0,.4])g.add(box(.06,2.5,.04,M.woodDark,dx,1.3,.08));
  const arch=mesh(new THREE.TorusGeometry(.65,.07,10,28,Math.PI),M.woodDark,0,2.72,0);g.add(arch);
- const ring=mesh(new THREE.TorusGeometry(.12,.02,8,22),M.brass,.42,1.35,-.12);g.add(ring);
+ const ring=mesh(new THREE.TorusGeometry(.12,.02,8,22),M.brass,.42,1.35,.12);g.add(ring);
  g.add(box(1.5,.16,.2,M.woodDark,0,2.95,0));scene.add(g)}
 /* windows: frames, diamond lattice, curtains, sills, shafts */
 const shaftMats=[],patchMats=[];
@@ -345,12 +345,12 @@ const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xffe2ae,siz
 scene.add(dust);
 const dustBase=Float32Array.from(dustPos),dustPhase=[];for(let i=0;i<220;i++)dustPhase.push(rnd()*6.28,rnd()*.5+.25,rnd()*6.28);
 /* wall decor: tapestry, animated magic portraits, sconces */
-function wallItem(a,y,obj){const p=polar(a,R-.22,y);obj.position.copy(p);obj.rotation.y=-a*D;scene.add(obj);return obj}
+function wallItem(a,y,obj){const p=polar(a,R-.10,y);obj.position.copy(p);obj.rotation.y=-a*D;scene.add(obj);return obj}
 for(const a of[-112,112]){
  const t=mesh(new THREE.PlaneGeometry(1.45,2.25),new THREE.MeshStandardMaterial({map:tapestryImg,roughness:.96,color:0xe8d8c0}));
  wallItem(a,2.45,t);
  const rod=cyl(.025,.025,1.6,M.brass);
- const rp=polar(a,R-.26,3.62);rod.position.copy(rp);
+ const rp=polar(a,R-.14,3.62);rod.position.copy(rp);
  rod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
   new THREE.Vector3(Math.cos(a*D),0,Math.sin(a*D)));scene.add(rod);
  for(const e of[-.82,.82]){const tang=new THREE.Vector3(Math.cos(a*D),0,Math.sin(a*D));
@@ -376,7 +376,7 @@ function magicPortraitMat(phase){
     col.rgb*=0.82+0.24*vig;
     gl_FragColor=vec4(col.rgb,1.0);}`});
  portraitMats.push(m);return m}
-for(const[a,y,sc]of[[-68,2.72,1],[68,2.72,1],[-135,2.88,.92],[135,2.88,.92],[180,3.32,.72]]){
+for(const[a,y,sc]of[[-68,2.72,1],[68,2.72,1],[-135,2.88,.92],[135,2.88,.92]]){
  const g=new THREE.Group();
  g.add(box(.82*sc,1.06*sc,.07,M.gold,0,0,0));
  g.add(box(.70*sc,.94*sc,.03,M.woodDeep,0,0,.03));
@@ -531,8 +531,9 @@ async function buildHeroes(){
    const log=cyl(.045,.05,.5,M.wood,p.x+(rnd()-.5)*.18,.17+i*.015,p.z+(rnd()-.5)*.18,10);
    log.rotation.set(Math.PI/2+(rnd()-.5)*.35,rnd()*3,0);scene.add(log)}
  /* chandelier above stove */
- place('chandelier',0,2.7,0,1.15,3.45);
- (placingPhase===0&&addLampLight(0,3.6,2.7,6));(placingPhase===0&&glowSprite(0,3.8,2.7,2.2,.35));
+ place('chandelier',0,3.4,0,1.15,3.45);
+ (placingPhase===0&&scene.add(beam(new THREE.Vector3(0,4.15,3.4),new THREE.Vector3(0,6.05,3.4),.018,M.iron)));
+ (placingPhase===0&&addLampLight(0,3.6,3.4,6));(placingPhase===0&&glowSprite(0,3.8,3.4,2.2,.35));
  /* beds radial: Ash east(82) Maeve west(-82) Dottie SW(-148) Nora SE(148) */
  const bedDefs=[
   {a:82,kind:'ash',tint:{canopyWine:0xb03a4e,canopyWineDark:0x8e2438,throwMat:0x8e2438,pillowMat:0xc85a6a}},
@@ -553,55 +554,55 @@ async function buildHeroes(){
    (placingPhase===0&&addLampLight(ns.position.x,1.25,ns.position.z,4));(placingPhase===0&&glowSprite(ns.position.x,1.22,ns.position.z,1.1,.42));
    place('books',ns.position.x+.05,ns.position.z+.05,rnd()*3,.5,.74)}
   /* chest at foot side */
-  const chest=placePolar('chest',def.a,3.45,.3,.95,-side*1.25);
+  const chest=placePolar('chest',def.a,3.85,0,.95,0);
   if(chest)(placingPhase===0&&obstacles.push({x:chest.position.x,z:chest.position.z,r:.65}));
   const bp=polar(def.a,4.1,0),tang=new THREE.Vector3(Math.cos(def.a*D),0,Math.sin(def.a*D));
   if(def.kind==='ash'){
    const br=placePolar('broom',def.a,6.75,0,1.0,-side*1.42);
    if(br)br.rotation.x=-.16;
-   const bat=new THREE.Group();bat.position.copy(bp).addScaledVector(tang,-side*.95);bat.rotation.z=.5;scene.add(bat);
+   const bat=new THREE.Group();bat.position.copy(bp).addScaledVector(tang,-side*.95);bat.position.y=.06;bat.rotation.set(0,.6,1.5);scene.add(bat);
    bat.add(cyl(.028,.034,.62,M.wood,0,.31,0,12),cyl(.075,.04,.34,M.woodDeep,0,.78,0,14));
    const blud=sph(.17,std(0x3a2c28,.55),bp.x-tang.x*side*.55,.17,bp.z-tang.z*side*.55);scene.add(blud);
    anim.bludger=blud;
-   placePolar('suitcase',def.a,3.05,.5,.62,side*1.5);
+   placePolar('suitcase',def.a,3.15,.5,.62,side*1.55);
    (placingPhase===0&&bookStack(bp.x+tang.x*side*1.4,bp.z+tang.z*side*1.4,5,def.a*D));
   }
   if(def.kind==='maeve'){
    const pp2=polar(def.a,4.85,0);
-   const puff=sph(.21,std(0xf2b8c6,.98),pp2.x,.98,pp2.z);puff.scale.y=.88;scene.add(puff);
-   anim.puff=puff;anim.puffBaseY=.98;
+   const puff=sph(.21,std(0xf2b8c6,.98),pp2.x,.92,pp2.z);puff.scale.y=.88;scene.add(puff);
+   anim.puff=puff;anim.puffBaseY=.92;
    const inw=new THREE.Vector3(-Math.sin(def.a*D),0,Math.cos(def.a*D));
    const tg2=new THREE.Vector3(Math.cos(def.a*D),0,Math.sin(def.a*D));
    for(const sx of[-1,1])scene.add(sph(.032,std(0x2a1c22,.5),
-     pp2.x+inw.x*.18+tg2.x*sx*.07,1.03,pp2.z+inw.z*.18+tg2.z*sx*.07));
-   placePolar('plant',def.a,4.0,0,.8,side*1.45);
-   if(chest&&placingPhase===0)candleCluster(chest.position.x,chest.position.z,.60);
+     pp2.x+inw.x*.18+tg2.x*sx*.07,.97,pp2.z+inw.z*.18+tg2.z*sx*.07));
+   placePolar('plant',def.a,5.9,0,.8,side*1.55);
+   if(chest&&placingPhase===0)candleCluster(chest.position.x,chest.position.z,.575);
   }
   if(def.kind==='dottie'){
    const cardMat=new THREE.MeshStandardMaterial({map:cardTex,roughness:.92});
    const hwMat=new THREE.MeshStandardMaterial({map:homeworkTex,roughness:.92});
    for(let i=0;i<8;i++){const cp=polar(def.a,5.35+(rnd()-.5)*1.5,0);
     const card=box(.15,.008,.21,i%3?cardMat:hwMat,
-     cp.x+tang.x*(rnd()-.5)*1.0,.845+i*.002,cp.z+tang.z*(rnd()-.5)*1.0);
+     cp.x+tang.x*(rnd()-.5)*1.0,.762+i*.002,cp.z+tang.z*(rnd()-.5)*1.0);
     card.rotation.y=rnd()*3;scene.add(card)}
    for(let i=0;i<3;i++){const fp=polar(def.a,3.55+rnd()*.5,0);
-    const sheet=box(.24,.006,.33,hwMat,fp.x+tang.x*(rnd()-.5)*.8,.03,fp.z+tang.z*(rnd()-.5)*.8);
+    const sheet=box(.24,.006,.33,hwMat,fp.x+tang.x*(rnd()-.5)*.8,.012,fp.z+tang.z*(rnd()-.5)*.8);
     sheet.rotation.y=rnd()*3;scene.add(sheet)}
    (placingPhase===0&&bookStack(bp.x+tang.x*side*1.45,bp.z+tang.z*side*1.45,6,1));
    placePolar('basket',def.a,3.6,0,.7,-side*1.35);
   }
   if(def.kind==='nora'){
-   (placingPhase===0&&bookStack(bp.x+tang.x*side*1.4,bp.z+tang.z*side*1.4,3,def.a*D));
-   placePolar('plant',def.a,4.0,0,.65,side*1.5);
-   if(chest&&placingPhase===0)candleCluster(chest.position.x,chest.position.z,.60);
+   (placingPhase===0&&bookStack(bp.x-tang.x*side*1.4,bp.z-tang.z*side*1.4,3,def.a*D));
+   placePolar('plant',def.a,5.9,0,.65,side*1.55);
+   if(chest&&placingPhase===0)candleCluster(chest.position.x,chest.position.z,.575);
   }
  }
  /* desks under side windows: table + gothic chair + lamp + books */
  for(const a of[-24,24]){
-  const t=placePolar('table',a,6.3,0,1.0);
+  const t=placePolar('table',a,6.55,0,1.0);
   if(t)(placingPhase===0&&obstacles.push({x:t.position.x,z:t.position.z,r:.95}));
-  placePolar('gothic-chair',a,5.6,Math.PI,.62);
-  const p=polar(a,6.3,0);
+  placePolar('gothic-chair',a,5.85,Math.PI,.62);
+  const p=polar(a,6.55,0);
   const tg=new THREE.Vector3(Math.cos(a*D),0,Math.sin(a*D));
   place('oil-lamp',p.x-tg.x*.45,p.z-tg.z*.45,0,.55,.56);
   place('books',p.x+tg.x*.3,p.z+tg.z*.3,rnd()*3,.55,.56);
@@ -609,16 +610,16 @@ async function buildHeroes(){
   (placingPhase===0&&addLampLight(p.x,1.4,p.z,4.5));(placingPhase===0&&glowSprite(p.x,1.35,p.z,1.25,.4));
  }
  /* window seat bench under center window + cushions */
- placePolar('bench',0,6.3,0,1.15,0,0,{__all:0xb08a7a});
- {const p=polar(0,6.25,0);
-  for(const dx of[-.55,0,.55]){const cu=sph(.26,dx?M.wine:M.gold,p.x+dx,.62,p.z);
+ placePolar('bench',0,6.45,0,1.15,0,0,{__all:0xb08a7a});
+ {const p=polar(0,6.4,0);
+  for(const dx of[-.55,0,.55]){const cu=sph(.26,dx?M.wine:M.gold,p.x+dx,.72,p.z);
    cu.scale.set(1.15,.55,.8);scene.add(cu)}
-  place('books',p.x+.8,p.z,0.4,.5,.55)}
+  place('books',p.x+.8,p.z,0.4,.5,.63)}
  /* bookshelves + cabinets south wall replacing code versions visually */
  for(const a of[-168,168]){
-  const b=placePolar('bookshelf',a,6.85,0,1.08);
+  const b=placePolar('bookshelf',a,7.05,0,1.08);
   if(b)(placingPhase===0&&obstacles.push({x:b.position.x,z:b.position.z,r:1.0}));
-  const p=polar(a,6.72,0),tg=new THREE.Vector3(Math.cos(a*D),0,Math.sin(a*D));
+  const p=polar(a,6.92,0),tg=new THREE.Vector3(Math.cos(a*D),0,Math.sin(a*D));
   for(let s=0;s<3;s++)for(let i=0;i<7;i++){
    const bk=box(.055,.3+rnd()*.12,.2,std([0x711c2c,0x33523a,0x2c3e5c,0x7d5a2a,0x5d2a4a][(rnd()*5)|0],.9),
      p.x+tg.x*(i-3)*.15,.55+s*.52,p.z+tg.z*(i-3)*.15);
@@ -636,8 +637,8 @@ async function buildHeroes(){
  {const p=polar(180,3.6,0);
   const ct=place('coffee-table',p.x,p.z,.2,.95);
   if(ct)(placingPhase===0&&obstacles.push({x:p.x,z:p.z,r:.8}));
-  place('books',p.x,p.z,.5,.55,.52);
-  place('candleholders',p.x+.38,p.z-.18,0,.38,.50);
+  place('books',p.x,p.z,.5,.55,.49);
+  place('candleholders',p.x+.38,p.z-.18,0,.38,.48);
   const sf=placePolar('sofa',180,4.85,Math.PI,.95,0,0,{__all:0xa85a62});
   if(sf)(placingPhase===0&&obstacles.push({x:sf.position.x,z:sf.position.z,r:1.0}));
   const rc=placePolar('rocking-chair',198,4.35,Math.PI-.5,.95);
