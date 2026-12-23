@@ -18,6 +18,8 @@
 #jump{right:24px;bottom:calc(38px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;border:1px solid rgba(255,225,170,.7);background:radial-gradient(circle at 35% 30%,#a52c42,#571222 72%);color:#fff0d2;font:inherit;font-size:17px;box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer}
 #loading{left:50%;top:50%;transform:translate(-50%,-50%);padding:20px 26px;border-radius:16px;background:rgba(40,14,20,.88);border:1px solid rgba(216,178,106,.6);font-size:15px;letter-spacing:.08em;text-align:center;width:min(340px,84vw)}#loadbar{height:8px;border-radius:99px;background:rgba(255,240,210,.15);margin:14px 0 8px;overflow:hidden}#loadfill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#8c2438,#d8b26a);transition:width .3s}#loadpct{font-size:13px;color:#e6cfa4}#loadbtns{display:none;gap:10px;justify-content:center;margin-top:14px}#loadbtns button{border:1px solid rgba(216,178,106,.7);border-radius:999px;padding:9px 18px;background:linear-gradient(135deg,#8c2438,#5d1424);color:#fff3d6;font:inherit;font-size:14px;cursor:pointer}#lazytoast{left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(40,14,20,.75);border:1px solid rgba(216,178,106,.45);font-size:12px;display:none}
 #vignette{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(20,6,8,.38) 100%)}
+#actprompt{position:fixed;z-index:6;transform:translate(-50%,-115%);display:none;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,230,163,.9);background:linear-gradient(135deg,rgba(74,16,28,.88),rgba(35,18,12,.85));color:#ffe9b8;font:inherit;font-size:14px;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 18px rgba(255,214,120,.45),0 6px 18px rgba(0,0,0,.45);white-space:nowrap}
+#actprompt:active{transform:translate(-50%,-108%) scale(.96)}
 @media(max-width:640px){#title{font-size:13px;padding:7px 11px}#times button{padding:6px 9px;font-size:12px}
 #subtitle{width:50vw;bottom:calc(24px + env(safe-area-inset-bottom));padding:8px 10px}#subtitle .en{font-size:14px}#subtitle .zh{font-size:12px}
 #hint{display:none}#joy{width:104px;height:104px;left:16px}#jump{width:68px;height:68px;right:16px}}
@@ -27,7 +29,8 @@
 <canvas id="scene"></canvas><div id="vignette"></div>
 <div class="ui" id="title">艾希的寝室<small>GRYFFINDOR DORMITORY</small></div>
 <div class="ui" id="times"><button data-t="dawn" class="on">清晨</button><button data-t="dusk">黄昏</button><button data-t="night">夜晚</button></div>
-<div class="ui" id="hint">摇杆 / WASD 移动 · 拖动转视角 · 点相框、魔杖、棒子、行李箱、扫帚试试</div>
+<div class="ui" id="hint">摇杆 / WASD 移动 · 拖动转视角 · 走进淡黄光圈，点物品或「点我」提示</div>
+<button id="actprompt" type="button">✦ 点我</button>
 <div class="ui" id="subtitle"><div class="en">Morning! Careful, the Bludger bites.</div><div class="zh">早安！小心，游走球咬人。</div></div>
 <div class="ui" id="joy"><div id="stick"></div></div><button class="ui" id="jump">跳</button>
 <div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 床 JmCVoyager CC BY · 炉 CC BY · 猫 Evil_Katz CC BY · 骨骼动画 Vinish CC BY</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
@@ -195,6 +198,16 @@ const obstacles=[],bedZones=[],sillSpots=[],platforms=[];
 const anim={flames:[],puff:null,bludger:null,catParts:{},papers:[]};
 const ashRefs={};const interactTargets=[];
 function clickProxy(id,x,y,z,r){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));m.position.set(x,y,z);m.userData.actId=id;scene.add(m);interactTargets.push(m);return m}
+ashRefs.rings=[];
+function groundRing(id,label,x,z,r,ax,ay,az){
+ const g=new THREE.Group();g.position.set(x,.032,z);scene.add(g);
+ const mk=(geo,op,add)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffe6a3,transparent:true,opacity:op,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,...(add?{blending:THREE.AdditiveBlending}:{})}));
+  m.rotation.x=-Math.PI/2;m.renderOrder=3;g.add(m);return m};
+ const outer=mk(new THREE.RingGeometry(r-.075,r,64),.16,false);
+ const disc=mk(new THREE.CircleGeometry(r-.075,48),.05,true);disc.position.y=-.004;
+ const inner=mk(new THREE.RingGeometry(r*.68-.03,r*.68,56),.10,false);inner.position.y=.002;
+ const rg={id,label,x,z,r,group:g,mats:[outer.material,disc.material,inner.material],anchor:new THREE.Vector3(ax,ay,az),dist:99};
+ ashRefs.rings.push(rg);return rg}
 /* ---------- lights ---------- */
 const hemi=new THREE.HemisphereLight(0xfff2dc,0x8a5f45,.92);scene.add(hemi);
 scene.add(new THREE.AmbientLight(0xffe8c8,.38));
@@ -572,16 +585,22 @@ async function buildHeroes(){
     ashRefs.bludger=blud;ashRefs.broom=br;
     if(br)ashRefs.broomBase={pos:br.position.clone(),rot:br.rotation.clone()};
     ashRefs.suitcase=suit;
-    /* photo frame on wall above Ash nightstand, poster until clicked */
-    const fp=polar(def.a,7.18,3.02);
-    const frame=new THREE.Group();frame.position.copy(fp);frame.rotation.y=-def.a*D;scene.add(frame);
-    frame.add(box(.98,.76,.05,M.gold,0,0,0),box(.89,.67,.03,M.woodDeep,0,0,.02));
+    /* standing photo frame with easel back on Ash east desk (a=24, top y=.56), poster until clicked */
+    const deskP=polar(24,6.62,0),deskTang=new THREE.Vector3(Math.cos(24*D),0,Math.sin(24*D));
+    const fp=deskP.clone().addScaledVector(deskTang,.52);fp.y=.82;
+    const frame=new THREE.Group();frame.position.copy(fp);frame.rotation.order='YXZ';
+    frame.rotation.y=-24*D;frame.rotation.x=-.13;scene.add(frame);
+    frame.add(box(.68,.52,.045,M.gold,0,0,0),box(.60,.44,.025,M.woodDeep,0,0,.016),
+      box(.64,.48,.02,M.woodDeep,0,0,-.03));
+    const leg=box(.055,.52,.028,M.woodDeep,0,-.10,-.15);leg.rotation.x=.58;frame.add(leg);
+    const foot=box(.30,.03,.05,M.woodDeep,0,-.255,-.27);frame.add(foot);
+    const hinge=cyl(.018,.018,.30,M.brass,0,.20,-.045,10);hinge.rotation.z=Math.PI/2;frame.add(hinge);
     const posterTex=new THREE.TextureLoader().load('assets-opt/photo.jpg');
     posterTex.colorSpace=THREE.SRGBColorSpace;
     const picMat=new THREE.MeshBasicMaterial({map:posterTex,toneMapped:false});
-    const pic=new THREE.Mesh(new THREE.PlaneGeometry(.85,.64),picMat);pic.position.z=.045;frame.add(pic);
+    const pic=new THREE.Mesh(new THREE.PlaneGeometry(.57,.42),picMat);pic.position.z=.038;frame.add(pic);
     ashRefs.photoFrame=frame;ashRefs.photoPic=pic;ashRefs.photoMat=picMat;ashRefs.posterTex=posterTex;
-    clickProxy('photo',fp.x,fp.y,fp.z,.75);
+    clickProxy('photo',fp.x,fp.y,fp.z,.58);
     /* wand lying on Ash nightstand */
     if(ns){
      const wand=new THREE.Group();
@@ -597,11 +616,23 @@ async function buildHeroes(){
     clickProxy('bat',bat.position.x,.35,bat.position.z,.62);
     if(suit)clickProxy('suitcase',suit.position.x,.45,suit.position.z,.68);
     if(br)clickProxy('broom',br.position.x,.85,br.position.z,.68);
-    ashRefs.hints=[glowSprite(fp.x,fp.y-.55,fp.z,.55,.35),
+    ashRefs.hints=[glowSprite(fp.x,fp.y+.18,fp.z,.55,.35),
      glowSprite(ashRefs.wand?ashRefs.wand.position.x:0,.95,ashRefs.wand?ashRefs.wand.position.z:0,.5,.35),
      glowSprite(bat.position.x,.45,bat.position.z,.55,.35),
      glowSprite(suit?suit.position.x:0,.55,suit?suit.position.z:0,.55,.35),
      glowSprite(br?br.position.x:0,1.0,br?br.position.z:0,.55,.35)];
+    /* pale-yellow ground rings: far faint, near pulse, inside shows tap prompt (click only, never auto) */
+    const pull=(x,z,d)=>{const l=Math.hypot(x,z)||1;return[x-x/l*d,z-z/l*d]};
+    const pr=polar(24,5.12,0).addScaledVector(deskTang,.30);
+    groundRing('photo','四人合影',pr.x,pr.z,.80,fp.x,1.30,fp.z);
+    if(ashRefs.wand){const w=pull(ashRefs.wand.position.x,ashRefs.wand.position.z,1.35);
+     groundRing('wand','魔杖',w[0],w[1],.72,ashRefs.wand.position.x,1.24,ashRefs.wand.position.z)}
+    const bt=pull(bat.position.x,bat.position.z,.55);
+    groundRing('bat','击球手棒',bt[0],bt[1],.72,bat.position.x,.86,bat.position.z);
+    if(suit){const u=pull(suit.position.x,suit.position.z,.55);
+     groundRing('suitcase','行李箱',u[0],u[1],.76,suit.position.x,1.04,suit.position.z)}
+    if(br){const b2=pull(br.position.x,br.position.z,1.05);
+     groundRing('broom','飞天扫帚',b2[0],b2[1],.76,br.position.x,1.58,br.position.z)}
     /* suitcase interior (hidden until opened): scarf, goggles, letter, hinged lid */
     if(suit){
      const inner=new THREE.Group();inner.position.copy(suit.position);
@@ -662,9 +693,10 @@ async function buildHeroes(){
   placePolar('gothic-chair',a,5.85,Math.PI,.62);
   const p=polar(a,6.55,0);
   const tg=new THREE.Vector3(Math.cos(a*D),0,Math.sin(a*D));
-  place('oil-lamp',p.x-tg.x*.45,p.z-tg.z*.45,0,.55,.56);
-  place('books',p.x+tg.x*.3,p.z+tg.z*.3,rnd()*3,.55,.56);
-  place('candleholders',p.x+tg.x*.68,p.z+tg.z*.68,0,.38,.56);
+  const east=a===24; /* Ash desk: frame stands at tang +.52, keep that end clear */
+  place('oil-lamp',p.x+tg.x*(east?-.55:-.45),p.z+tg.z*(east?-.55:-.45),0,.55,.56);
+  place('books',p.x+tg.x*(east?-.05:.3),p.z+tg.z*(east?-.05:.3),rnd()*3,.55,.56);
+  place('candleholders',p.x+tg.x*(east?-.82:.68),p.z+tg.z*(east?-.82:.68),0,.38,.56);
   (placingPhase===0&&addLampLight(p.x,1.4,p.z,4.5));(placingPhase===0&&glowSprite(p.x,1.35,p.z,1.25,.4));
  }
  /* window seat bench under center window + cushions */
@@ -846,6 +878,9 @@ addEventListener('resize',resize);resize();
 
 /* ---------- Ash five interactions ---------- */
 const interact={active:null,path:null,waitGuide:null,until:0,phase:0,dots:[],video:null,videoOn:false};
+const actPrompt=document.getElementById('actprompt');let promptId=null;
+actPrompt.addEventListener('pointerdown',e=>e.stopPropagation());
+actPrompt.addEventListener('click',e=>{e.stopPropagation();if(promptId)triggerInteract(promptId)});
 function playVoice(file){try{const a=new Audio('assets-opt/audio/'+file);a.play().catch(()=>{})}catch(e){}}
 function walkPath(pts,speed=1.7){interact.path={pts:pts.map(p=>p.clone()),i:0,speed}}
 function jumpTo(to){catState.guide={from:catState.pos.clone(),to:to.clone(),t:0};interact.waitGuide=true}
@@ -916,7 +951,35 @@ function triggerInteract(id){
 }
 function updateInteract(dt,t){
  const now=performance.now();
- if(ashRefs.hints)ashRefs.hints.forEach((h,i)=>{h.material.opacity=.22+.16*Math.sin(t*2.6+i*1.3)});
+ /* rings: far faint, approaching brighter, inside pulse + tap prompt above item.
+    Entering a ring only prompts; interaction fires solely on clicking item or prompt. */
+ let nearest=null,nd=1e9;
+ if(ashRefs.rings)for(const rg of ashRefs.rings){
+  const d=Math.hypot(catState.pos.x-rg.x,catState.pos.z-rg.z);rg.dist=d;
+  const inside=d<rg.r+.35;
+  const near=THREE.MathUtils.clamp(1-(d-rg.r)/2.4,0,1);
+  const pulse=.5+.5*Math.sin(t*4.2);
+  rg.mats[0].opacity=inside?.62+.30*pulse:.13+.30*near+.04*Math.sin(t*2.6);
+  rg.mats[1].opacity=inside?.15+.10*pulse:.035+.07*near;
+  rg.mats[2].opacity=rg.mats[0].opacity*.55;
+  const sc=inside?1+.045*Math.sin(t*4.2):1+.015*Math.sin(t*2.6);
+  rg.group.scale.set(sc,1,sc);
+  if(inside&&d<nd){nd=d;nearest=rg}}
+ if(ashRefs.hints)ashRefs.hints.forEach((h,i)=>{
+  const rg=ashRefs.rings&&ashRefs.rings[i];
+  const inside=rg&&rg.dist<rg.r+.35;
+  h.material.opacity=inside?.55+.25*Math.sin(t*4.2):.22+.16*Math.sin(t*2.6+i*1.3)});
+ if(nearest&&interact.active!==nearest.id){
+  promptId=nearest.id;
+  actPrompt.textContent='✦ 点我 · '+nearest.label;
+  const v=nearest.anchor.clone();v.y+=.025*Math.sin(t*3);
+  camera.updateMatrixWorld();v.project(camera);
+  if(v.z<1){actPrompt.style.display='block';
+   actPrompt.style.left=((v.x*.5+.5)*innerWidth)+'px';
+   actPrompt.style.top=((-v.y*.5+.5)*innerHeight)+'px'}
+  else actPrompt.style.display='none';
+ }else{promptId=null;actPrompt.style.display='none'}
+ window.__promptId=promptId;
  /* trace dots appear in sequence, pulse */
  for(const d of interact.dots){
   const on=interact.active==='wand'&&(now-(interact.startedAt||now))>d.userData.i*260;
@@ -987,7 +1050,7 @@ canvas.addEventListener('pointerup',e=>{
  const hits=rc.intersectObjects(interactTargets,false);
  if(hits.length)triggerInteract(hits[0].object.userData.actId);
 });
-window.__interact=triggerInteract;window.__interactState=interact;window.__ashRefs=ashRefs;
+window.__interact=triggerInteract;window.__interactState=interact;window.__ashRefs=ashRefs;window.__rings=()=>ashRefs.rings;
 
 /* debug hooks for screenshot acceptance */
 window.__setTime=setTime;window.__catState=catState;window.__platforms=platforms;window.__jump=jump;
