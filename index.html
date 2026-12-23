@@ -1321,7 +1321,7 @@ function resize(){camera.aspect=innerWidth/innerHeight;
 addEventListener('resize',resize);resize();
 
 /* ---------- Ash five interactions ---------- */
-const interact={active:null,path:null,waitGuide:null,until:0,phase:0,dots:[],video:null,videoOn:false};
+const interact={active:null,path:null,waitGuide:null,until:0,phase:0,dots:[],video:null,videoOn:false,photoCooldownUntil:0};
 const actPrompt=document.getElementById('actprompt');let promptId=null;
 actPrompt.addEventListener('pointerdown',e=>e.stopPropagation());
 actPrompt.addEventListener('click',e=>{e.stopPropagation();if(promptId)triggerInteract(promptId)});
@@ -1367,6 +1367,9 @@ function restoreInteract(){
 function triggerInteract(id){
  if(!ashRefs.bat)return;
  if(id==='photo'){
+  if(interact.videoOn)return;
+  if(performance.now()<interact.photoCooldownUntil)return; /* 3分钟内只触发一次 */
+  interact.photoCooldownUntil=performance.now()+180000;
   say('(laughter)','（四人笑声）',30); /* photo video has laughter, no spoken line; hold refreshed below while playing */
   if(!interact.video){
    const v=document.createElement('video');
@@ -1376,8 +1379,7 @@ function triggerInteract(id){
    const vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;
    interact.video=v;interact.videoTex=vt;
   }
-  if(interact.videoOn){interact.video.pause();interact.videoOn=false;subtitleHoldUntil=performance.now()+2000;
-   ashRefs.photoMat.map=ashRefs.posterTex;ashRefs.photoMat.needsUpdate=true}
+  if(interact.videoOn){return}
   else{try{interact.video.currentTime=0}catch(e){} interact.video.muted=false;
    interact.video.addEventListener('playing',()=>{if(interact.videoOn){ashRefs.photoMat.map=interact.videoTex;ashRefs.photoMat.needsUpdate=true}},{once:true});
    interact.video.addEventListener('ended',()=>{interact.videoOn=false;subtitleHoldUntil=performance.now()+2000;
