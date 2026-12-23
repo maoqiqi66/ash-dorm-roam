@@ -20,6 +20,7 @@
 #vignette{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(20,6,8,.38) 100%)}
 #actprompt{position:fixed;z-index:6;transform:translate(-50%,-115%);display:none;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,230,163,.9);background:linear-gradient(135deg,rgba(74,16,28,.88),rgba(35,18,12,.85));color:#ffe9b8;font:inherit;font-size:14px;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 18px rgba(255,214,120,.45),0 6px 18px rgba(0,0,0,.45);white-space:nowrap}
 #actprompt:active{transform:translate(-50%,-108%) scale(.96)}
+#sneeze{position:fixed;z-index:6;transform:translate(-50%,-130%);display:none;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,230,163,.9);background:rgba(255,243,214,.92);color:#6b2432;font:inherit;font-size:15px;letter-spacing:.1em;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 @media(max-width:640px){#title{font-size:13px;padding:7px 11px}#times button{padding:6px 9px;font-size:12px}
 #subtitle{width:50vw;bottom:calc(24px + env(safe-area-inset-bottom));padding:8px 10px}#subtitle .en{font-size:14px}#subtitle .zh{font-size:12px}
 #hint{display:none}#joy{width:104px;height:104px;left:16px}#jump{width:68px;height:68px;right:16px}}
@@ -30,7 +31,7 @@
 <div class="ui" id="title">艾希的寝室<small>GRYFFINDOR DORMITORY</small></div>
 <div class="ui" id="times"><button data-t="dawn" class="on">清晨</button><button data-t="dusk">黄昏</button><button data-t="night">夜晚</button></div>
 <div class="ui" id="hint">摇杆 / WASD 移动 · 拖动转视角 · 走进淡黄光圈，点物品或「点我」提示</div>
-<button id="actprompt" type="button">✦ 点我</button>
+<button id="actprompt" type="button">✦ 点我</button><div id="sneeze">阿嚏！</div>
 <div class="ui" id="subtitle"><div class="en">Morning! Careful, the Bludger bites.</div><div class="zh">早安！小心，游走球咬人。</div></div>
 <div class="ui" id="joy"><div id="stick"></div></div><button class="ui" id="jump">跳</button>
 <div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 床 JmCVoyager CC BY · 炉 CC BY · 猫 Evil_Katz CC BY · 骨骼动画 Vinish CC BY</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
@@ -328,7 +329,8 @@ for(const a of WIN){
    pos.setX(i,x*(1-.48*Math.exp(-((v-.30)**2)/.018)));
    pos.setZ(i,Math.sin((x+.28)/.56*Math.PI*7)*.06)}
   cur.geometry.computeVertexNormals();g.add(cur);
-  const tie=mesh(new THREE.TorusGeometry(.12,.022,8,18),M.gold,sx*1.20,1.42,.30);tie.rotation.x=Math.PI/2;g.add(tie)}
+  const tie=mesh(new THREE.TorusGeometry(.12,.022,8,18),M.gold,sx*1.20,1.42,.30);tie.rotation.x=Math.PI/2;g.add(tie);
+  if(a===0){(ashRefs.curtains??=[]).push({m:cur,tie,sx,x:sx*1.20})}}
  const rod=cyl(.025,.025,2.70,M.brass,0,3.42,.30);rod.rotation.z=Math.PI/2;g.add(rod);
  for(const sx of[-1,1])g.add(sph(.055,M.gold,sx*1.38,3.42,.30));
  /* sill plant + books + lantern resting on the sill board (top y=.975) */
@@ -558,6 +560,9 @@ async function buildHeroes(){
  for(const def of bedDefs){
   const c=polar(def.a,5.35,0);
   const bed=place('bed',c.x,c.z,-def.a*D+Math.PI,1.02,0,def.tint);
+  if(def.kind==='nora'&&bed&&placingPhase===0){ashRefs.noraBed=bed;ashRefs.noraCenter=c.clone();
+   ashRefs.noraCanopyMats=[];bed.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];
+    for(const m of ms)if(m.name&&m.name.startsWith('canopy'))ashRefs.noraCanopyMats.push(m)}})}
   const ux=Math.sin(def.a*D),uz=-Math.cos(def.a*D);
   (placingPhase===0&&bedZones.push({cx:c.x,cz:c.z,ux,uz,hw:.8,hl:1.15,top:.73}));
   (placingPhase===0&&obstacles.push({x:c.x,z:c.z,r:1.3}));
@@ -660,10 +665,12 @@ async function buildHeroes(){
    const pp2=polar(def.a,4.85,0);
    const puff=sph(.21,std(0xf2b8c6,.98),pp2.x,.92,pp2.z);puff.scale.y=.88;scene.add(puff);
    anim.puff=puff;anim.puffBaseY=.92;
+   if(placingPhase===0){ashRefs.puff=puff;ashRefs.puffBase=puff.position.clone();ashRefs.puffEyes=[]}
    const inw=new THREE.Vector3(-Math.sin(def.a*D),0,Math.cos(def.a*D));
    const tg2=new THREE.Vector3(Math.cos(def.a*D),0,Math.sin(def.a*D));
-   for(const sx of[-1,1])scene.add(sph(.032,std(0x2a1c22,.5),
-     pp2.x+inw.x*.18+tg2.x*sx*.07,.97,pp2.z+inw.z*.18+tg2.z*sx*.07));
+   for(const sx of[-1,1]){const eye=sph(.032,std(0x2a1c22,.5),
+     pp2.x+inw.x*.18+tg2.x*sx*.07,.97,pp2.z+inw.z*.18+tg2.z*sx*.07);scene.add(eye);
+     if(placingPhase===0)ashRefs.puffEyes.push({m:eye,off:eye.position.clone().sub(pp2).setY(.05)})}
    placePolar('plant',def.a,5.9,0,.8,side*1.55);
    if(chest&&placingPhase===0)candleCluster(chest.position.x,chest.position.z,.575);
   }
@@ -694,10 +701,12 @@ async function buildHeroes(){
   const p=polar(a,6.55,0);
   const tg=new THREE.Vector3(Math.cos(a*D),0,Math.sin(a*D));
   const east=a===24; /* Ash desk: frame stands at tang +.52, keep that end clear */
-  place('oil-lamp',p.x+tg.x*(east?-.55:-.45),p.z+tg.z*(east?-.55:-.45),0,.55,.56);
+  const deskLamp=place('oil-lamp',p.x+tg.x*(east?-.55:-.45),p.z+tg.z*(east?-.55:-.45),0,.55,.56);
+  if(east&&placingPhase===0)ashRefs.deskLamp=deskLamp;
   place('books',p.x+tg.x*(east?-.05:.3),p.z+tg.z*(east?-.05:.3),rnd()*3,.55,.56);
   place('candleholders',p.x+tg.x*(east?-.82:.68),p.z+tg.z*(east?-.82:.68),0,.38,.56);
-  (placingPhase===0&&addLampLight(p.x,1.4,p.z,4.5));(placingPhase===0&&glowSprite(p.x,1.35,p.z,1.25,.4));
+  if(placingPhase===0){const ll=addLampLight(p.x,1.4,p.z,4.5);const gg=glowSprite(p.x,1.35,p.z,1.25,.4);
+   if(east){ashRefs.deskLampLight=ll;ashRefs.deskLampGlow=gg;ashRefs.deskLampPos=p.clone().addScaledVector(tg,-.55)}}
  }
  /* window seat bench under center window + cushions */
  placePolar('bench',0,6.45,0,1.15,0,0,{__all:0xb08a7a});
@@ -743,6 +752,66 @@ async function buildHeroes(){
  for(const a of[-54,54])placePolar('plant',a,6.55,0,.68);
  }
  placeAllAgain(loaded);
+
+ /* ---- remaining six interactions setup (roommates + generic) ---- */
+ if(placingPhase===0){
+  const pull2=(x,z,d)=>{const l=Math.hypot(x,z)||1;return[x-x/l*d,z-z/l*d]};
+  /* Maeve puffskein */
+  if(ashRefs.puff){clickProxy('puff',ashRefs.puffBase.x,.95,ashRefs.puffBase.z,.62);
+   const r=pull2(ashRefs.puffBase.x,ashRefs.puffBase.z,2.05);
+   groundRing('puff','蒲绒绒',r[0],r[1],.74,ashRefs.puffBase.x,1.42,ashRefs.puffBase.z);
+   ashRefs.puffRing=new THREE.Vector3(r[0],0,r[1])}
+  /* Dottie pillow + hidden cards on her bed head */
+  {const hp=polar(-148,5.95,0),tg=new THREE.Vector3(Math.cos(-148*D),0,Math.sin(-148*D));
+   const pillow=sph(.34,std(0xe8dcc4,.97),hp.x,.80,hp.z);pillow.scale.set(1.25,.42,.78);
+   pillow.rotation.y=148*D;scene.add(pillow);
+   ashRefs.pillow=pillow;ashRefs.pillowBase=pillow.position.clone();
+   ashRefs.flyCards=[];
+   const cm=new THREE.MeshStandardMaterial({map:cardTex,roughness:.9,side:THREE.DoubleSide});
+   for(let i=0;i<6;i++){const c=box(.15,.008,.21,cm,hp.x,.76,hp.z);c.visible=false;scene.add(c);
+    ashRefs.flyCards.push({m:c,ph:i*1.05})}
+   clickProxy('pillow',hp.x,.85,hp.z,.66);
+   const r=pull2(hp.x,hp.z,2.65);
+   groundRing('pillow','多蒂的枕头',r[0],r[1],.74,hp.x,1.34,hp.z);
+   ashRefs.pillowRing=new THREE.Vector3(r[0],0,r[1])}
+  /* Nora bed: folded blanket overlay */
+  if(ashRefs.noraCenter){const c=ashRefs.noraCenter;
+   const bl=box(.95,.09,1.15,std(0x4a4a72,.97),c.x,.78,c.z);bl.rotation.y=-148*D+Math.PI;scene.add(bl);
+   ashRefs.noraBlanket=bl;ashRefs.noraBlanketBase={pos:bl.position.clone(),scale:bl.scale.clone()};
+   clickProxy('nora',c.x,1.0,c.z,.85);
+   const r=pull2(c.x,c.z,2.35);
+   groundRing('nora','诺拉的床',r[0],r[1],.78,c.x,1.55,c.z);
+   ashRefs.noraRing=new THREE.Vector3(r[0],0,r[1])}
+  /* stove */
+  {clickProxy('stove',0,.75,.45,.85);
+   groundRing('stove','壁炉',0,2.05,.80,0,1.55,.55);
+   const n=70,pos=new Float32Array(n*3);ashRefs.sparkSeed=[];
+   for(let i=0;i<n;i++){ashRefs.sparkSeed.push(Math.random());pos[i*3]=(Math.random()-.5)*.5;pos[i*3+1]=.55+Math.random()*1.5;pos[i*3+2]=.55+(Math.random()-.5)*.3}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+   const sparks=new THREE.Points(g,new THREE.PointsMaterial({color:0xffc46a,size:.05,map:glowTex,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+   scene.add(sparks);ashRefs.sparks=sparks}
+  /* Ash desk lamp */
+  if(ashRefs.deskLampPos){const lp=ashRefs.deskLampPos;
+   clickProxy('lamp',lp.x,1.0,lp.z,.60);
+   const rp=polar(24,5.0,0),tg=new THREE.Vector3(Math.cos(24*D),0,Math.sin(24*D));
+   rp.addScaledVector(tg,-.95);
+   groundRing('lamp','台灯',rp.x,rp.z,.72,lp.x,1.55,lp.z);
+   ashRefs.lampRing=rp.clone();ashRefs.lampOn=true}
+  /* center window curtains */
+  {clickProxy('curtain',0,2.1,-6.35,.95);
+   groundRing('curtain','窗帘',0,-5.25,.80,0,2.55,-6.35);
+   ashRefs.curtainClosed=false;ashRefs.curtainK=0}
+  /* hint glows for the six (appended after Ash five, ring order matches) */
+  const hg=(x,y,z)=>glowSprite(x,y,z,.55,.35);
+  if(ashRefs.hints){
+   if(ashRefs.puff)ashRefs.hints.push(hg(ashRefs.puffBase.x,1.05,ashRefs.puffBase.z));
+   ashRefs.hints.push(hg(ashRefs.pillowBase.x,.95,ashRefs.pillowBase.z));
+   if(ashRefs.noraCenter)ashRefs.hints.push(hg(ashRefs.noraCenter.x,1.15,ashRefs.noraCenter.z));
+   ashRefs.hints.push(hg(0,.95,.62));
+   if(ashRefs.deskLampPos)ashRefs.hints.push(hg(ashRefs.deskLampPos.x,1.15,ashRefs.deskLampPos.z));
+   ashRefs.hints.push(hg(0,2.3,-6.3));
+  }
+ }
  /* runner rugs filling bare floor by desks and window bench */
  for(const a of[-24,24,0]){
   const p=polar(a,5.15,.014);
@@ -898,6 +967,13 @@ function restoreInteract(){
  if(R0.broom&&R0.broomBase){R0.broom.position.copy(R0.broomBase.pos);R0.broom.rotation.copy(R0.broomBase.rot)}
  if(R0.wand&&R0.wandBase){R0.wand.position.copy(R0.wandBase.pos);R0.wand.rotation.copy(R0.wandBase.rot)}
  if(R0.suitInner)R0.suitInner.visible=false;
+ if(R0.puff&&R0.puffBase){R0.puff.position.copy(R0.puffBase);R0.puff.rotation.set(0,0,0);
+  if(R0.puffEyes)for(const e of R0.puffEyes)e.m.position.copy(R0.puffBase).add(e.off)}
+ if(R0.pillow&&R0.pillowBase){R0.pillow.position.copy(R0.pillowBase);R0.pillow.rotation.set(0,148*D,0)}
+ if(R0.flyCards)for(const c of R0.flyCards)c.m.visible=false;
+ if(R0.noraBlanket&&R0.noraBlanketBase){R0.noraBlanket.position.copy(R0.noraBlanketBase.pos);R0.noraBlanket.scale.copy(R0.noraBlanketBase.scale)}
+ if(R0.sparks)R0.sparks.material.opacity=0;
+ const sn=document.getElementById('sneeze');if(sn)sn.style.display='none';
  if(R0.suitLid)R0.suitLid.rotation.x=0;
  for(const d of interact.dots)scene.remove(d);interact.dots=[];
  catState.pose=null;interact.path=null;interact.waitGuide=null;interact.active=null;interact.phase=0;
@@ -905,7 +981,7 @@ function restoreInteract(){
 function triggerInteract(id){
  if(!ashRefs.bat)return;
  if(id==='photo'){
-  say('(laughter)','（四人笑声）',30); /* photo video has laughter, no spoken line */
+  say('(laughter)','（四人笑声）',30); /* photo video has laughter, no spoken line; hold refreshed below while playing */
   if(!interact.video){
    const v=document.createElement('video');
    v.loop=true;v.playsInline=true;v.preload='auto';
@@ -957,6 +1033,35 @@ function triggerInteract(id){
   const bp=ashRefs.broomBase.pos;
   walkPath([new THREE.Vector3(bp.x-1.0,0,bp.z+.25)],2.0);
  }
+ if(id==='puff'){
+  sayVoice("Maeve's Puffskein strikes again.",'梅芙的蒲绒绒又得手了。','puff.mp3');
+  if(ashRefs.puffRing)walkPath([ashRefs.puffRing.clone()],2.0);
+ }
+ if(id==='pillow'){
+  sayVoice('Dotty hides her cards everywhere.','多蒂到处藏她的卡片。','pillow.mp3');
+  if(ashRefs.pillowRing)walkPath([ashRefs.pillowRing.clone()],2.0);
+ }
+ if(id==='nora'){
+  sayVoice('Nora would faint if she saw my bed.','诺拉看见我的床得晕过去。','nora.mp3');
+  if(ashRefs.noraRing)walkPath([ashRefs.noraRing.clone()],2.0);
+ }
+ if(id==='stove'){
+  sayVoice("Cosy, isn't it?",'很暖和吧？','stove.mp3');
+  walkPath([new THREE.Vector3(0,0,2.05)],2.0);
+ }
+ if(id==='lamp'){
+  ashRefs.lampOn=!ashRefs.lampOn;
+  sayVoice('Lights out soon. Maybe.','快熄灯了，也许吧。','lamp.mp3');
+  if(ashRefs.lampRing)walkPath([ashRefs.lampRing.clone()],2.0);
+ }
+ if(id==='curtain'){
+  ashRefs.curtainClosed=!ashRefs.curtainClosed;
+  const lines2={dawn:['Morning, Hogwarts.','早安，霍格沃茨。','curtain-dawn.mp3'],
+   dusk:['Evening, Hogwarts.','傍晚好，霍格沃茨。','curtain-dusk.mp3'],
+   night:['Good night, Hogwarts.','晚安，霍格沃茨。','curtain-night.mp3']};
+  const L=lines2[curName]||lines2.dawn;sayVoice(L[0],L[1],L[2]);
+  walkPath([new THREE.Vector3(0,0,-5.25)],2.0);
+ }
 }
 function updateInteract(dt,t){
  const now=performance.now();
@@ -996,6 +1101,14 @@ function updateInteract(dt,t){
   d.material.opacity+=(target-d.material.opacity)*Math.min(1,dt*5);
   const sc=.26+.10*Math.sin(t*5+d.userData.i*.8);d.scale.set(sc,sc,1);
  }
+ /* persistent lamp + curtain states (toggle survives interaction end) */
+ if(ashRefs.deskLampLight){const on=ashRefs.lampOn!==false;
+  ashRefs.deskLampLight.userData.k=((ashRefs.deskLampLight.userData.k??1)+((on?1:0)-(ashRefs.deskLampLight.userData.k??1))*Math.min(1,dt*6));
+  if(ashRefs.deskLampGlow)ashRefs.deskLampGlow.material.opacity=.42*ashRefs.deskLampLight.userData.k}
+ if(ashRefs.curtains){ashRefs.curtainK=((ashRefs.curtainK??0)+(((ashRefs.curtainClosed)?1:0)-(ashRefs.curtainK??0))*Math.min(1,dt*2.6));
+  const k=ashRefs.curtainK;
+  for(const c of ashRefs.curtains){c.m.position.x=c.x*(1-k)+c.sx*.47*k;c.m.scale.x=1+k*1.25;
+   if(c.tie){c.tie.position.x=c.m.position.x;c.tie.material.opacity=1-k;c.tie.material.transparent=true}}}
  if(!interact.active)return;
  if(interact.path||interact.waitGuide)interact.until=now+9000;
  if(now>interact.until){restoreInteract();return}
@@ -1021,13 +1134,17 @@ function updateInteract(dt,t){
   if(id==='bat'){const bp=ashRefs.batBase.pos;jumpTo(new THREE.Vector3(bp.x-.28,.02,bp.z+.10))}
   if(id==='suitcase'){const sp=ashRefs.suitcase.position;jumpTo(new THREE.Vector3(sp.x,.46,sp.z))}
   if(id==='broom'){const bp=ashRefs.broomBase.pos;jumpTo(new THREE.Vector3(bp.x-1.0,.95,bp.z))}
+  if(['puff','pillow','nora','stove','lamp','curtain'].includes(id))jumpTo(catState.pos.clone().setY(.02))
   interact.phase=1.5;return;
  }
  if(interact.phase===2){
   catState.pose='sit';
   if(id==='bat')catState.heading=Math.atan2(ashRefs.batBase.pos.x-catState.pos.x,ashRefs.batBase.pos.z-catState.pos.z);
   if(id==='broom')catState.heading=-Math.PI/2;
-  interact.phase=3;
+  const face={puff:ashRefs.puffBase,pillow:ashRefs.pillowBase,nora:ashRefs.noraCenter,
+   stove:new THREE.Vector3(0,0,.4),lamp:ashRefs.deskLampPos,curtain:new THREE.Vector3(0,0,-6.4)}[id];
+  if(face)catState.heading=Math.atan2(face.x-catState.pos.x,face.z-catState.pos.z);
+  interact.phase=3;interact.animStart=now;
  }
  /* continuous object animation */
  if(id==='bat'&&ashRefs.bat){
@@ -1043,6 +1160,50 @@ function updateInteract(dt,t){
   ashRefs.broom.rotation.z=Math.sin(t*2.2)*.10;
   ashRefs.broom.rotation.x+=((-1.12+Math.sin(t*1.7)*.05)-ashRefs.broom.rotation.x)*Math.min(1,dt*3);
   if(interact.phase>=2)catState.pos.y=.95+Math.sin(t*2.2)*.07;
+ }
+ const el=(now-(interact.animStart||now))/1000;
+ if(id==='puff'&&ashRefs.puff){
+  const k=Math.min(1,Math.max(0,(el-.4)/1.6)),e=1-Math.pow(1-k,3);
+  const target=catState.pos.clone();target.y=.30;
+  const dir=target.clone().sub(ashRefs.puffBase);dir.y=0;
+  const stop=ashRefs.puffBase.clone().addScaledVector(dir.clone().normalize(),Math.max(0,dir.length()-.55));
+  stop.y=.92-(.92-.30)*e;
+  ashRefs.puff.position.lerpVectors(ashRefs.puffBase,stop,e);
+  ashRefs.puff.position.y+=Math.abs(Math.sin(el*7))*.05*(k<1?1:.3);
+  ashRefs.puff.rotation.x+=dt*4*(k<1?1:0);ashRefs.puff.rotation.z=Math.sin(el*3)*.12;
+  if(ashRefs.puffEyes)for(const ey of ashRefs.puffEyes)ey.m.position.copy(ashRefs.puff.position).add(ey.off);
+  const sn=document.getElementById('sneeze');
+  if(sn&&el>2.1&&el<4.6){const v=catState.pos.clone();v.y+=1.05;camera.updateMatrixWorld();v.project(camera);
+   sn.style.display='block';sn.style.left=((v.x*.5+.5)*innerWidth)+'px';sn.style.top=((-v.y*.5+.5)*innerHeight)+'px';
+   catState.pos.y=.02+Math.abs(Math.sin((el-2.1)*9))*.04}
+  else if(sn)sn.style.display='none';
+ }
+ if(id==='pillow'&&ashRefs.pillow){
+  const bounce=Math.abs(Math.sin(Math.min(el,3.2)*3.4))*Math.exp(-el*.55);
+  ashRefs.pillow.position.y=ashRefs.pillowBase.y+bounce*.38;
+  ashRefs.pillow.rotation.z=Math.sin(el*5)*.18*Math.exp(-el*.5);
+  if(ashRefs.flyCards)for(const c of ashRefs.flyCards){
+   c.m.visible=el>.25&&el<4.4;
+   const a=c.ph+el*2.6,r=.45+Math.sin(Math.min(el/4.4,1)*Math.PI)*.55;
+   c.m.position.set(ashRefs.pillowBase.x+Math.cos(a)*r,
+    ashRefs.pillowBase.y+.25+Math.sin(Math.min(el/4.4,1)*Math.PI)*.85+Math.sin(el*4+c.ph)*.08,
+    ashRefs.pillowBase.z+Math.sin(a)*r);
+   c.m.rotation.set(el*3+c.ph,el*2.2,el*2.7+c.ph)}
+ }
+ if(id==='nora'){
+  const cyc=el<1.6?el/1.6:(el<2.6?1:Math.max(0,1-(el-2.6)/1.6));
+  if(ashRefs.noraCanopyMats)for(const m of ashRefs.noraCanopyMats)m.opacity=.25+.75*cyc;
+  if(ashRefs.noraBlanket){const f=Math.min(1,Math.max(0,(el-1.2)/1.8));
+   ashRefs.noraBlanket.scale.set(1-f*.25,1+f*.5,1-f*.45);
+   ashRefs.noraBlanket.position.y=ashRefs.noraBlanketBase.pos.y+f*.05}
+ }
+ if(id==='stove'){
+  interact.stoveBoostUntil=now+500;
+  if(ashRefs.sparks){ashRefs.sparks.material.opacity=Math.min(.95,el*2)*Math.max(0,1-Math.max(0,el-4)/2);
+   const pa=ashRefs.sparks.geometry.attributes.position;
+   for(let i=0;i<pa.count;i++){let y=pa.getY(i)+dt*(.7+ashRefs.sparkSeed[i]);
+    if(y>2.3)y=.55;pa.setY(i,y);pa.setX(i,pa.getX(i)+Math.sin(t*6+i)*dt*.12)}
+   pa.needsUpdate=true}
  }
  if(id==='wand'&&ashRefs.wand){
   ashRefs.wand.position.y=ashRefs.wandBase.pos.y+.16+Math.sin(t*3)*.03;
@@ -1126,7 +1287,8 @@ function animate(){
  }
  /* camera spring follow */
  const onBed=catState.ground>.7;
- for(const m of canopyMats)m.opacity+=(((onBed)?.28:1)-m.opacity)*Math.min(1,dt*4);
+ for(const m of canopyMats){if(interact.active==='nora'&&ashRefs.noraCanopyMats&&ashRefs.noraCanopyMats.includes(m))continue;
+  m.opacity+=(((onBed)?.28:1)-m.opacity)*Math.min(1,dt*4)}
  const wantDist=onBed?camDist*.68:camDist;
  camDistCur+=(wantDist-camDistCur)*Math.min(1,dt*3);
  const camTarget=catState.pos.clone().add(new THREE.Vector3(0,.72,0));
@@ -1147,13 +1309,13 @@ function animate(){
  scene.fog.color.lerp(new THREE.Color(target.fog),k);
  scene.background.lerp(new THREE.Color(target.bg),k);
  shaftMats.forEach(m=>m.opacity=cur.shaft);patchMats.forEach(m=>m.opacity=cur.patch);
- stoveLight.intensity=cur.stove*(1+Math.sin(t*11)*.07+Math.sin(t*23)*.05);
- lampLights.forEach((l,i)=>l.intensity=cur.lamp*(1+Math.sin(t*9+i*2)*.05));
+ stoveLight.intensity=cur.stove*(1+Math.sin(t*11)*.07+Math.sin(t*23)*.05)*(performance.now()<(interact.stoveBoostUntil||0)?2.1:1);
+ lampLights.forEach((l,i)=>l.intensity=cur.lamp*(1+Math.sin(t*9+i*2)*.05)*(l===ashRefs.deskLampLight?(l.userData.k??1):1));
  for(const name in backdropMats)
   backdropMats[name].opacity+=(((name===curName)?1:0)-backdropMats[name].opacity)*k;
  /* life */
  anim.flames.forEach((f,i)=>{const s=1+Math.sin(t*12+i*1.9)*.16;f.scale.set(s,1+Math.sin(t*15+i)*.22,s)});
- if(anim.puff)anim.puff.position.y=(anim.puffBaseY||.98)+Math.abs(Math.sin(t*2.4))*.05;
+ if(anim.puff&&interact.active!=='puff')anim.puff.position.y=(anim.puffBaseY||.98)+Math.abs(Math.sin(t*2.4))*.05;
  for(const pp of anim.papers){
   const a=pp.ph+t*pp.sp;
   pp.m.position.set(Math.sin(a)*pp.r,pp.h+Math.sin(t*1.3+pp.ph*2)*.16,-Math.cos(a)*pp.r);
