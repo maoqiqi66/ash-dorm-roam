@@ -882,6 +882,14 @@ const actPrompt=document.getElementById('actprompt');let promptId=null;
 actPrompt.addEventListener('pointerdown',e=>e.stopPropagation());
 actPrompt.addEventListener('click',e=>{e.stopPropagation();if(promptId)triggerInteract(promptId)});
 function playVoice(file){try{const a=new Audio('assets-opt/audio/'+file);a.play().catch(()=>{})}catch(e){}}
+function sayVoice(en,zh,file){
+ say(en,zh,30);
+ try{const a=new Audio('assets-opt/audio/'+file);
+  const done=()=>{subtitleHoldUntil=performance.now()+2000};
+  a.addEventListener('ended',done);
+  a.addEventListener('loadedmetadata',()=>{if(isFinite(a.duration))subtitleHoldUntil=performance.now()+(a.duration+2)*1000});
+  a.play().catch(()=>{subtitleHoldUntil=performance.now()+6000});
+ }catch(e){subtitleHoldUntil=performance.now()+6000}}
 function walkPath(pts,speed=1.7){interact.path={pts:pts.map(p=>p.clone()),i:0,speed}}
 function jumpTo(to){catState.guide={from:catState.pos.clone(),to:to.clone(),t:0};interact.waitGuide=true}
 function restoreInteract(){
@@ -897,7 +905,7 @@ function restoreInteract(){
 function triggerInteract(id){
  if(!ashRefs.bat)return;
  if(id==='photo'){
-  say('Hi! Over here!','嗨！看这边！',10);
+  say('(laughter)','（四人笑声）',30); /* photo video has laughter, no spoken line */
   if(!interact.video){
    const v=document.createElement('video');
    v.loop=true;v.playsInline=true;v.preload='auto';
@@ -906,9 +914,11 @@ function triggerInteract(id){
    const vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;
    interact.video=v;interact.videoTex=vt;
   }
-  if(interact.videoOn){interact.video.pause();interact.videoOn=false;
+  if(interact.videoOn){interact.video.pause();interact.videoOn=false;subtitleHoldUntil=performance.now()+2000;
    ashRefs.photoMat.map=ashRefs.posterTex;ashRefs.photoMat.needsUpdate=true}
   else{ashRefs.photoMat.map=interact.videoTex;ashRefs.photoMat.needsUpdate=true;
+   const holdPhoto=()=>{if(isFinite(interact.video.duration))subtitleHoldUntil=performance.now()+(interact.video.duration-interact.video.currentTime+2)*1000};
+   interact.video.addEventListener('loadedmetadata',holdPhoto);interact.video.addEventListener('seeked',holdPhoto);holdPhoto();
    interact.video.play().catch(()=>{interact.video.muted=true;
     interact.video.play().catch(()=>{interact.videoOn=false;
      ashRefs.photoMat.map=ashRefs.posterTex;ashRefs.photoMat.needsUpdate=true})});
@@ -918,8 +928,7 @@ function triggerInteract(id){
  restoreInteract();interact.active=id;interact.phase=0;
  interact.until=performance.now()+9000;interact.startedAt=performance.now();
  if(id==='wand'){
-  say("See that? Someone's been sneaking snacks again.",'看见没？又有人偷吃零食了。',7);
-  playVoice('wand.mp3');
+  sayVoice("See that? Someone's been sneaking snacks again.",'看见没？又有人偷吃零食了。','wand.mp3');
   const curve=new THREE.CatmullRomCurve3([
    polar(180,6.55,.30),new THREE.Vector3(1.9,.28,4.6),new THREE.Vector3(2.35,.28,1.2),
    new THREE.Vector3(1.55,.34,-2.4),polar(24,5.5,.55),polar(0,6.25,1.08)]);
@@ -932,19 +941,19 @@ function triggerInteract(id){
             new THREE.Vector3(1.55,0,-2.4),polar(24,5.3,0),polar(0,5.55,0)],1.85);
  }
  if(id==='bat'){
-  say('Careful, the Bludger bites.','小心，游走球会咬人。',9);playVoice('bat.mp3');
+  sayVoice('Careful, the Bludger bites.','小心，游走球会咬人。','bat.mp3');
   anim.bludgerBoostUntil=performance.now()+4200;
   const bp=ashRefs.batBase.pos;
   walkPath([new THREE.Vector3(bp.x-.55,0,bp.z+.35)],2.0);
  }
  if(id==='suitcase'){
-  say("That's not a bed, you know.",'那可不是你的床，知道吗。',9);playVoice('suitcase.mp3');
+  sayVoice("That's not a bed, you know.",'那可不是你的床，知道吗。','suitcase.mp3');
   if(ashRefs.suitInner)ashRefs.suitInner.visible=true;
   const sp=ashRefs.suitcase.position;
   walkPath([new THREE.Vector3(sp.x-.75,0,sp.z+.55)],2.0);
  }
  if(id==='broom'){
-  say("One day I'll take you flying. Promise.",'总有一天带你飞，说好了。',7);playVoice('broom.mp3');
+  sayVoice("One day I'll take you flying. Promise.",'总有一天带你飞，说好了。','broom.mp3');
   const bp=ashRefs.broomBase.pos;
   walkPath([new THREE.Vector3(bp.x-1.0,0,bp.z+.25)],2.0);
  }
