@@ -27,7 +27,7 @@
 <canvas id="scene"></canvas><div id="vignette"></div>
 <div class="ui" id="title">艾希的寝室<small>GRYFFINDOR DORMITORY</small></div>
 <div class="ui" id="times"><button data-t="dawn" class="on">清晨</button><button data-t="dusk">黄昏</button><button data-t="night">夜晚</button></div>
-<div class="ui" id="hint">摇杆 / WASD 移动 · 拖动转视角 · 靠近床和窗台按跳</div>
+<div class="ui" id="hint">摇杆 / WASD 移动 · 拖动转视角 · 点相框、魔杖、棒子、行李箱、扫帚试试</div>
 <div class="ui" id="subtitle"><div class="en">Morning! Careful, the Bludger bites.</div><div class="zh">早安！小心，游走球咬人。</div></div>
 <div class="ui" id="joy"><div id="stick"></div></div><button class="ui" id="jump">跳</button>
 <div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 床 JmCVoyager CC BY · 炉 CC BY · 猫 Evil_Katz CC BY · 骨骼动画 Vinish CC BY</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
@@ -193,6 +193,8 @@ function beam(p1,p2,r,mat){const d=new THREE.Vector3().subVectors(p2,p1),l=d.len
  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m}
 const obstacles=[],bedZones=[],sillSpots=[],platforms=[];
 const anim={flames:[],puff:null,bludger:null,catParts:{},papers:[]};
+const ashRefs={};const interactTargets=[];
+function clickProxy(id,x,y,z,r){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));m.position.set(x,y,z);m.userData.actId=id;scene.add(m);interactTargets.push(m);return m}
 /* ---------- lights ---------- */
 const hemi=new THREE.HemisphereLight(0xfff2dc,0x8a5f45,.92);scene.add(hemi);
 scene.add(new THREE.AmbientLight(0xffe8c8,.38));
@@ -564,7 +566,63 @@ async function buildHeroes(){
    bat.add(cyl(.028,.034,.62,M.wood,0,.31,0,12),cyl(.075,.04,.34,M.woodDeep,0,.78,0,14));
    const blud=sph(.17,std(0x3a2c28,.55),bp.x-tang.x*side*.55,.17,bp.z-tang.z*side*.55);scene.add(blud);
    anim.bludger=blud;
-   placePolar('suitcase',def.a,3.15,.5,.62,side*1.55);
+   const suit=placePolar('suitcase',def.a,3.15,.5,.62,side*1.55);
+   if(placingPhase===0){
+    ashRefs.bat=bat;ashRefs.batBase={pos:bat.position.clone(),rot:bat.rotation.clone()};
+    ashRefs.bludger=blud;ashRefs.broom=br;
+    if(br)ashRefs.broomBase={pos:br.position.clone(),rot:br.rotation.clone()};
+    ashRefs.suitcase=suit;
+    /* photo frame on wall above Ash nightstand, poster until clicked */
+    const fp=polar(def.a,7.18,3.02);
+    const frame=new THREE.Group();frame.position.copy(fp);frame.rotation.y=-def.a*D;scene.add(frame);
+    frame.add(box(.98,.76,.05,M.gold,0,0,0),box(.89,.67,.03,M.woodDeep,0,0,.02));
+    const posterTex=new THREE.TextureLoader().load('assets-opt/photo.jpg');
+    posterTex.colorSpace=THREE.SRGBColorSpace;
+    const picMat=new THREE.MeshBasicMaterial({map:posterTex,toneMapped:false});
+    const pic=new THREE.Mesh(new THREE.PlaneGeometry(.85,.64),picMat);pic.position.z=.045;frame.add(pic);
+    ashRefs.photoFrame=frame;ashRefs.photoPic=pic;ashRefs.photoMat=picMat;ashRefs.posterTex=posterTex;
+    clickProxy('photo',fp.x,fp.y,fp.z,.75);
+    /* wand lying on Ash nightstand */
+    if(ns){
+     const wand=new THREE.Group();
+     wand.position.set(ns.position.x-.05,.80,ns.position.z+.10);
+     wand.rotation.set(Math.PI/2.15,0,-def.a*D+.7);scene.add(wand);
+     wand.add(cyl(.006,.014,.40,M.woodDeep,0,.20,0,10));
+     const tip=sph(.02,new THREE.MeshBasicMaterial({color:0xffd98a}),0,.41,0);
+     tip.castShadow=false;wand.add(tip);
+     ashRefs.wand=wand;ashRefs.wandTip=tip;
+     ashRefs.wandBase={pos:wand.position.clone(),rot:wand.rotation.clone()};
+     clickProxy('wand',wand.position.x,.85,wand.position.z,.55);
+    }
+    clickProxy('bat',bat.position.x,.35,bat.position.z,.62);
+    if(suit)clickProxy('suitcase',suit.position.x,.45,suit.position.z,.68);
+    if(br)clickProxy('broom',br.position.x,.85,br.position.z,.68);
+    ashRefs.hints=[glowSprite(fp.x,fp.y-.55,fp.z,.55,.35),
+     glowSprite(ashRefs.wand?ashRefs.wand.position.x:0,.95,ashRefs.wand?ashRefs.wand.position.z:0,.5,.35),
+     glowSprite(bat.position.x,.45,bat.position.z,.55,.35),
+     glowSprite(suit?suit.position.x:0,.55,suit?suit.position.z:0,.55,.35),
+     glowSprite(br?br.position.x:0,1.0,br?br.position.z:0,.55,.35)];
+    /* suitcase interior (hidden until opened): scarf, goggles, letter, hinged lid */
+    if(suit){
+     const inner=new THREE.Group();inner.position.copy(suit.position);
+     inner.rotation.y=suit.rotation.y;inner.visible=false;scene.add(inner);
+     const scarf=mesh(new THREE.TorusGeometry(.17,.055,10,26),M.wine,-.22,.40,0);
+     scarf.rotation.x=Math.PI/2;inner.add(scarf);
+     for(let i=0;i<4;i++){const band=mesh(new THREE.TorusGeometry(.172,.057,8,6,.5),M.gold,-.22,.40,0);
+      band.rotation.set(Math.PI/2,0,i*1.57);inner.add(band)}
+     for(const sx of[-1,1]){const lens=mesh(new THREE.TorusGeometry(.075,.02,8,20),M.brass,.16+sx*.085,.42,.02);
+      lens.rotation.x=Math.PI/2.4;inner.add(lens);
+      const glass2=sph(.068,new THREE.MeshStandardMaterial({color:0x9fc4d8,roughness:.15,metalness:.3,transparent:true,opacity:.75}),.16+sx*.085,.42,.02);
+      glass2.scale.y=.35;inner.add(glass2)}
+     inner.add(box(.30,.03,.05,M.leather,.16,.40,-.10));
+     const letter=box(.26,.012,.34,new THREE.MeshStandardMaterial({map:homeworkTex,roughness:.92}),.02,.44,.16);
+     letter.rotation.set(-.5,.4,0);inner.add(letter);
+     const lidPivot=new THREE.Group();lidPivot.position.set(0,.37,-.10);inner.add(lidPivot);
+     const lid=box(1.0,.05,.24,M.leather,0,.02,.10);lidPivot.add(lid);
+     lidPivot.rotation.x=0;
+     ashRefs.suitInner=inner;ashRefs.suitLid=lidPivot;
+    }
+   }
    (placingPhase===0&&bookStack(bp.x+tang.x*side*1.4,bp.z+tang.z*side*1.4,5,def.a*D));
   }
   if(def.kind==='maeve'){
@@ -773,7 +831,11 @@ const lines=[
  ['That is my scarf nest, thank you very much.','那是我的围巾窝，谢谢配合。'],
  ['Four beds, one stove, zero quiet mornings.','四张床一个炉子，没有一个清静的早晨。'],
  ['Look at the lake. Go on, I will wait.','看看黑湖吧，去吧，我等你。']];
-let lineIdx=0;setInterval(()=>{lineIdx=(lineIdx+1)%lines.length;
+let lineIdx=0,subtitleHoldUntil=0;
+function say(en,zh,holdSec=6){subtitleHoldUntil=performance.now()+holdSec*1000;
+ document.querySelector('#subtitle .en').textContent=en;
+ document.querySelector('#subtitle .zh').textContent=zh}
+setInterval(()=>{if(performance.now()<subtitleHoldUntil)return;lineIdx=(lineIdx+1)%lines.length;
  document.querySelector('#subtitle .en').textContent=lines[lineIdx][0];
  document.querySelector('#subtitle .zh').textContent=lines[lineIdx][1]},9000);
 function resize(){camera.aspect=innerWidth/innerHeight;
@@ -781,6 +843,152 @@ function resize(){camera.aspect=innerWidth/innerHeight;
  camera.fov=portrait?72:56;camDist=portrait?5.9:5.2;
  camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 addEventListener('resize',resize);resize();
+
+/* ---------- Ash five interactions ---------- */
+const interact={active:null,path:null,waitGuide:null,until:0,phase:0,dots:[],video:null,videoOn:false};
+function playVoice(file){try{const a=new Audio('assets-opt/audio/'+file);a.play().catch(()=>{})}catch(e){}}
+function walkPath(pts,speed=1.7){interact.path={pts:pts.map(p=>p.clone()),i:0,speed}}
+function jumpTo(to){catState.guide={from:catState.pos.clone(),to:to.clone(),t:0};interact.waitGuide=true}
+function restoreInteract(){
+ const R0=ashRefs;
+ if(R0.bat&&R0.batBase){R0.bat.position.copy(R0.batBase.pos);R0.bat.rotation.copy(R0.batBase.rot)}
+ if(R0.broom&&R0.broomBase){R0.broom.position.copy(R0.broomBase.pos);R0.broom.rotation.copy(R0.broomBase.rot)}
+ if(R0.wand&&R0.wandBase){R0.wand.position.copy(R0.wandBase.pos);R0.wand.rotation.copy(R0.wandBase.rot)}
+ if(R0.suitInner)R0.suitInner.visible=false;
+ if(R0.suitLid)R0.suitLid.rotation.x=0;
+ for(const d of interact.dots)scene.remove(d);interact.dots=[];
+ catState.pose=null;interact.path=null;interact.waitGuide=null;interact.active=null;interact.phase=0;
+}
+function triggerInteract(id){
+ if(!ashRefs.bat)return;
+ if(id==='photo'){
+  say('Hi! Over here!','嗨！看这边！',10);
+  if(!interact.video){
+   const v=document.createElement('video');
+   v.loop=true;v.playsInline=true;v.preload='auto';
+   for(const[src,type]of[['assets-opt/photo.webm','video/webm'],['assets-opt/photo.mp4','video/mp4']]){
+    const so=document.createElement('source');so.src=src;so.type=type;v.appendChild(so)}
+   const vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;
+   interact.video=v;interact.videoTex=vt;
+  }
+  if(interact.videoOn){interact.video.pause();interact.videoOn=false;
+   ashRefs.photoMat.map=ashRefs.posterTex;ashRefs.photoMat.needsUpdate=true}
+  else{ashRefs.photoMat.map=interact.videoTex;ashRefs.photoMat.needsUpdate=true;
+   interact.video.play().catch(()=>{interact.video.muted=true;
+    interact.video.play().catch(()=>{interact.videoOn=false;
+     ashRefs.photoMat.map=ashRefs.posterTex;ashRefs.photoMat.needsUpdate=true})});
+   interact.videoOn=true}
+  return;
+ }
+ restoreInteract();interact.active=id;interact.phase=0;
+ interact.until=performance.now()+9000;interact.startedAt=performance.now();
+ if(id==='wand'){
+  say("See that? Someone's been sneaking snacks again.",'看见没？又有人偷吃零食了。',7);
+  playVoice('wand.mp3');
+  const curve=new THREE.CatmullRomCurve3([
+   polar(180,6.55,.30),new THREE.Vector3(1.9,.28,4.6),new THREE.Vector3(2.35,.28,1.2),
+   new THREE.Vector3(1.55,.34,-2.4),polar(24,5.5,.55),polar(0,6.25,1.08)]);
+  for(let i=0;i<30;i++){
+   const p=curve.getPoint(i/29);
+   const d=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffcf7a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+   d.position.copy(p);d.scale.set(.30,.30,1);d.userData.i=i;scene.add(d);interact.dots.push(d);
+  }
+  walkPath([new THREE.Vector3(1.9,0,4.6),new THREE.Vector3(2.35,0,1.2),
+            new THREE.Vector3(1.55,0,-2.4),polar(24,5.3,0),polar(0,5.55,0)],1.85);
+ }
+ if(id==='bat'){
+  say('Careful, the Bludger bites.','小心，游走球会咬人。',9);playVoice('bat.mp3');
+  anim.bludgerBoostUntil=performance.now()+4200;
+  const bp=ashRefs.batBase.pos;
+  walkPath([new THREE.Vector3(bp.x-.55,0,bp.z+.35)],2.0);
+ }
+ if(id==='suitcase'){
+  say("That's not a bed, you know.",'那可不是你的床，知道吗。',9);playVoice('suitcase.mp3');
+  if(ashRefs.suitInner)ashRefs.suitInner.visible=true;
+  const sp=ashRefs.suitcase.position;
+  walkPath([new THREE.Vector3(sp.x-.75,0,sp.z+.55)],2.0);
+ }
+ if(id==='broom'){
+  say("One day I'll take you flying. Promise.",'总有一天带你飞，说好了。',7);playVoice('broom.mp3');
+  const bp=ashRefs.broomBase.pos;
+  walkPath([new THREE.Vector3(bp.x-1.0,0,bp.z+.25)],2.0);
+ }
+}
+function updateInteract(dt,t){
+ const now=performance.now();
+ if(ashRefs.hints)ashRefs.hints.forEach((h,i)=>{h.material.opacity=.22+.16*Math.sin(t*2.6+i*1.3)});
+ /* trace dots appear in sequence, pulse */
+ for(const d of interact.dots){
+  const on=interact.active==='wand'&&(now-(interact.startedAt||now))>d.userData.i*260;
+  const target=on?.85:0;
+  d.material.opacity+=(target-d.material.opacity)*Math.min(1,dt*5);
+  const sc=.26+.10*Math.sin(t*5+d.userData.i*.8);d.scale.set(sc,sc,1);
+ }
+ if(!interact.active)return;
+ if(interact.path||interact.waitGuide)interact.until=now+9000;
+ if(now>interact.until){restoreInteract();return}
+ /* walk path following */
+ if(interact.path){
+  const P=interact.path,target=P.pts[P.i];
+  const dx=target.x-catState.pos.x,dz=target.z-catState.pos.z,dist=Math.hypot(dx,dz);
+  if(dist<.14){P.i++;if(P.i>=P.pts.length){interact.path=null;interact.phase=1}}
+  else{
+   catState.speed=P.speed;
+   catState.pos.x+=dx/dist*P.speed*dt;catState.pos.z+=dz/dist*P.speed*dt;
+   catState.pos.y=catState.ground=groundAt(catState.pos);
+   let dh=Math.atan2(dx,dz)-catState.heading;
+   while(dh>Math.PI)dh-=Math.PI*2;while(dh<-Math.PI)dh+=Math.PI*2;
+   catState.heading+=dh*Math.min(1,dt*9);
+  }
+  return;
+ }
+ if(interact.waitGuide){if(!catState.guide){interact.waitGuide=null;interact.phase=2}return}
+ const id=interact.active;
+ if(interact.phase===1){
+  if(id==='wand'){jumpTo(new THREE.Vector3(0,1.0,-6.15))}
+  if(id==='bat'){const bp=ashRefs.batBase.pos;jumpTo(new THREE.Vector3(bp.x-.28,.02,bp.z+.10))}
+  if(id==='suitcase'){const sp=ashRefs.suitcase.position;jumpTo(new THREE.Vector3(sp.x,.46,sp.z))}
+  if(id==='broom'){const bp=ashRefs.broomBase.pos;jumpTo(new THREE.Vector3(bp.x-1.0,.95,bp.z))}
+  interact.phase=1.5;return;
+ }
+ if(interact.phase===2){
+  catState.pose='sit';
+  if(id==='bat')catState.heading=Math.atan2(ashRefs.batBase.pos.x-catState.pos.x,ashRefs.batBase.pos.z-catState.pos.z);
+  if(id==='broom')catState.heading=-Math.PI/2;
+  interact.phase=3;
+ }
+ /* continuous object animation */
+ if(id==='bat'&&ashRefs.bat){
+  ashRefs.bat.rotation.z=1.5+Math.sin(t*9)*.16;
+  ashRefs.bat.position.y=.06+Math.abs(Math.sin(t*9))*.05;
+ }
+ if(id==='suitcase'&&ashRefs.suitLid){
+  ashRefs.suitLid.rotation.x+=((-1.95)-ashRefs.suitLid.rotation.x)*Math.min(1,dt*4);
+ }
+ if(id==='broom'&&ashRefs.broom){
+  const b=ashRefs.broomBase;
+  ashRefs.broom.position.y=b.pos.y+.52+Math.sin(t*2.2)*.07;
+  ashRefs.broom.rotation.z=Math.sin(t*2.2)*.10;
+  ashRefs.broom.rotation.x+=((-1.12+Math.sin(t*1.7)*.05)-ashRefs.broom.rotation.x)*Math.min(1,dt*3);
+  if(interact.phase>=2)catState.pos.y=.95+Math.sin(t*2.2)*.07;
+ }
+ if(id==='wand'&&ashRefs.wand){
+  ashRefs.wand.position.y=ashRefs.wandBase.pos.y+.16+Math.sin(t*3)*.03;
+  ashRefs.wand.rotation.z=ashRefs.wandBase.rot.z+Math.sin(t*3)*.35;
+ }
+}
+/* tap detection: small movement + short press = click, drag stays camera */
+let downX=0,downY=0,downT=0;
+canvas.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;downT=performance.now()});
+canvas.addEventListener('pointerup',e=>{
+ if(Math.hypot(e.clientX-downX,e.clientY-downY)>7||performance.now()-downT>450)return;
+ const ndc=new THREE.Vector2((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+ const rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
+ const hits=rc.intersectObjects(interactTargets,false);
+ if(hits.length)triggerInteract(hits[0].object.userData.actId);
+});
+window.__interact=triggerInteract;window.__interactState=interact;window.__ashRefs=ashRefs;
+
 /* debug hooks for screenshot acceptance */
 window.__setTime=setTime;window.__catState=catState;window.__platforms=platforms;window.__jump=jump;
 {const q=new URLSearchParams(location.search);
@@ -794,7 +1002,7 @@ window.__setCam=(y,p)=>{yaw=y;pitch=p};
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ const dt=Math.min(clock.getDelta(),.1),t=clock.elapsedTime;
  /* input dir camera-relative */
  let ix=joyVec.x,iz=joyVec.y;
  if(keys['a'])ix-=1;if(keys['d'])ix+=1;if(keys['w'])iz-=1;if(keys['s'])iz+=1;
@@ -803,7 +1011,7 @@ function animate(){
  // camera looks toward -sinYaw? forward on ground:
  const fwd=new THREE.Vector3(-sinY,0,-cosY),right=new THREE.Vector3(cosY,0,-sinY);
  const move=new THREE.Vector3().addScaledVector(right,ix).addScaledVector(fwd,-iz);
- const moving=move.lengthSq()>.001&&!catState.guide;
+ const moving=move.lengthSq()>.001&&!catState.guide&&!interact.path;
  catState.speed=THREE.MathUtils.lerp(catState.speed,moving?2.15:0,1-Math.exp(-dt*8));
  if(moving){move.normalize();
   catState.pos.addScaledVector(move,catState.speed*dt);
@@ -833,7 +1041,7 @@ function animate(){
   cat.position.copy(catState.pos);
   cat.rotation.y=catState.heading;
   if(catMixer){
-   const want=catState.speed>.25?'walk':'idle';
+   const want=catState.speed>.25?'walk':(catState.pose||'idle');
    const key=Object.keys(catActions).find(k=>k.includes(want));
    if(key&&catActions[key]!==catCur){
      const next=catActions[key];next.reset().fadeIn(.25).play();
@@ -879,7 +1087,7 @@ function animate(){
   pp.m.position.set(Math.sin(a)*pp.r,pp.h+Math.sin(t*1.3+pp.ph*2)*.16,-Math.cos(a)*pp.r);
   pp.m.rotation.set(Math.sin(t*pp.roll+pp.ph)*.65,-a+Math.PI/2,Math.cos(t*pp.roll*.8+pp.ph)*.5)}
  for(const m of portraitMats)m.uniforms.uTime.value=t;
- if(anim.bludger){anim.bludger.position.y=.17+Math.abs(Math.sin(t*7))*.035;
+ if(anim.bludger){anim.bludger.position.y=.17+Math.abs(Math.sin(t*7))*(performance.now()<(anim.bludgerBoostUntil||0)?.30:.035);
   anim.bludger.rotation.x+=dt*2.2}
  {const dp=dustGeo.attributes.position.array;
   for(let i=0;i<220;i++){const ph=dustPhase[i*3],sp=dustPhase[i*3+1],ph2=dustPhase[i*3+2];
@@ -889,9 +1097,10 @@ function animate(){
    dp[i*3+2]=dustBase[i*3+2]+Math.cos(t*.3*sp+ph)*.2+drift*.85}
   dustGeo.attributes.position.needsUpdate=true;
   dust.material.opacity=.36+.16*(.5+.5*Math.sin(t*.7))}
+ updateInteract(dt,t);
  if(window.__ready)renderer.render(scene,camera);
 }
-buildHeroes().catch(e=>{console.error(e);
+buildHeroes().then(()=>{const act=new URLSearchParams(location.search).get('act');if(act)setTimeout(()=>triggerInteract(act),600)}).catch(e=>{console.error(e);
  document.getElementById('loading').textContent='模型加载失败，刷新试试'});
 animate();
 </script></body></html>
