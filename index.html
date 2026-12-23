@@ -22,6 +22,10 @@
 #music{top:calc(58px + env(safe-area-inset-top));right:12px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(216,178,106,.55);background:rgba(35,18,12,.68);backdrop-filter:blur(6px);color:#ffe9b8;font-size:16px;cursor:pointer}
 #actprompt{position:fixed;z-index:6;transform:translate(-50%,-115%);display:none;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,230,163,.9);background:linear-gradient(135deg,rgba(74,16,28,.88),rgba(35,18,12,.85));color:#ffe9b8;font:inherit;font-size:14px;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 18px rgba(255,214,120,.45),0 6px 18px rgba(0,0,0,.45);white-space:nowrap}
 #actprompt:active{transform:translate(-50%,-108%) scale(.96)}
+#portraitbubble{position:fixed;z-index:6;transform:translate(-50%,-118%);display:none;max-width:min(320px,72vw);padding:9px 14px;border-radius:14px;border:1px solid rgba(216,178,106,.75);background:rgba(38,22,18,.92);color:#f7ead2;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#portraitbubble .who{font-size:11px;letter-spacing:.14em;color:#d8b26a;margin-bottom:3px}
+#portraitbubble .en{font-size:14px;font-style:italic}
+#portraitbubble .zh{font-size:12.5px;color:#e6cfa4;margin-top:2px}
 #sneeze{position:fixed;z-index:6;transform:translate(-50%,-130%);display:none;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,230,163,.9);background:rgba(255,243,214,.92);color:#6b2432;font:inherit;font-size:15px;letter-spacing:.1em;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 @media(max-width:640px){#title{font-size:13px;padding:7px 11px}#times button{padding:6px 9px;font-size:12px}
 #subtitle{width:50vw;bottom:calc(24px + env(safe-area-inset-bottom));padding:8px 10px}#subtitle .en{font-size:14px}#subtitle .zh{font-size:12px}
@@ -34,10 +38,10 @@
 <div class="ui" id="title">艾希的寝室<small>GRYFFINDOR DORMITORY</small></div>
 <div class="ui" id="times"><button data-t="dawn" class="on">清晨</button><button data-t="dusk">黄昏</button><button data-t="night">夜晚</button></div>
 <div class="ui" id="hint">摇杆 / WASD 移动 · 拖动转视角 · 走进淡黄光圈，点物品或「点我」提示</div>
-<button id="actprompt" type="button">✦ 点我</button><div id="sneeze">阿嚏！</div>
+<button id="actprompt" type="button">✦ 点我</button><div id="sneeze">阿嚏！</div><div id="portraitbubble"><div class="who"></div><div class="en"></div><div class="zh"></div></div>
 <div class="ui" id="subtitle"><div class="en">Morning! Careful, the Bludger bites.</div><div class="zh">早安！小心，游走球咬人。</div></div>
 <div class="ui" id="joy"><div id="stick"></div></div><button class="ui" id="jump">跳</button>
-<div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 床 JmCVoyager CC BY · 炉 CC BY · 猫 Evil_Katz CC BY · 骨骼动画 Vinish CC BY</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
+<div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 床 混元3D生成 · 炉 CC BY · 猫 Evil_Katz CC BY · 骨骼动画 Vinish CC BY</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -257,17 +261,21 @@ for(const[name,file]of[['dawn','backdrop-dawn.jpg'],['dusk','backdrop-dusk.jpg']
 }
 /* ---------- outside world layers (mountains / lake / clouds / stars / moon) ---------- */
 const outside={clouds:[],stars:null,moon:null,lakeTex:null,sunGlow:null};
-{ /* distant ridge north, between windows and backdrop painting */
- const ridgeMat=new THREE.MeshStandardMaterial({color:0x71839f,roughness:1,flatShading:true});
- const snowMat=new THREE.MeshStandardMaterial({color:0xe8eef4,roughness:.9,flatShading:true});
- let mx=-30;
- while(mx<30){const w=7+rnd()*8,h=4.5+rnd()*4.5;
-  const cone=new THREE.Mesh(new THREE.ConeGeometry(w*.62,h,5),ridgeMat);
-  cone.position.set(mx+w/2,h/2-.6,-26-rnd()*3);cone.rotation.y=rnd()*3;scene.add(cone);
-  const cap=new THREE.Mesh(new THREE.ConeGeometry(w*.62*.34,h*.34,5),snowMat);
-  cap.position.set(cone.position.x,h-.6-h*.17,cone.position.z);cap.rotation.y=cone.rotation.y;scene.add(cap);
-  mx+=w*.72}
- /* lake plane north with animated shimmer stripes, reflective PBR */
+{ /* distant low hills: two soft silhouette ridges far north, centre kept low
+     so the castle in the backdrop painting stays unobstructed; no cones/triangles */
+ const ridgeLayer=(z,baseH,sideH,color,op,ph)=>{
+  const sh=new THREE.Shape();sh.moveTo(-34,-1.2);
+  for(let x=-34;x<=34;x+=2){
+   const edge=Math.pow(Math.min(1,Math.abs(x)/26),1.6);
+   const y=baseH+sideH*edge+.28*Math.sin(x*.32+ph)+.16*Math.sin(x*.83+ph*2);
+   sh.lineTo(x,y)}
+  sh.lineTo(34,-1.2);sh.closePath();
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),
+   new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,fog:true}));
+  m.position.z=z;scene.add(m);return m};
+ ridgeLayer(-31,.55,2.6,0x8296ad,.50,1.7);   /* far ridge, pale */
+ ridgeLayer(-28.5,.05,1.7,0x5d7189,.55,4.2); /* near ridge, centre below sill sightline */
+ /* lake: far, low, translucent strip only — near edge z=-16, never reaches window wall */
  const lakeC=document.createElement('canvas');lakeC.width=256;lakeC.height=256;
  const lg=lakeC.getContext('2d');lg.fillStyle='#7fa3b8';lg.fillRect(0,0,256,256);
  for(let i=0;i<340;i++){lg.fillStyle=`rgba(255,244,214,${.12+rnd()*.5})`;
@@ -275,15 +283,15 @@ const outside={clouds:[],stars:null,moon:null,lakeTex:null,sunGlow:null};
  const lakeTex=new THREE.CanvasTexture(lakeC);
  lakeTex.wrapS=lakeTex.wrapT=THREE.RepeatWrapping;lakeTex.repeat.set(6,3);
  lakeTex.colorSpace=THREE.SRGBColorSpace;outside.lakeTex=lakeTex;
- const lake=new THREE.Mesh(new THREE.PlaneGeometry(64,26),
-  new THREE.MeshStandardMaterial({map:lakeTex,color:0xa8c4d4,roughness:.14,metalness:.25,envMapIntensity:1.1,transparent:true,opacity:.92}));
- lake.rotation.x=-Math.PI/2;lake.position.set(0,-.18,-19);scene.add(lake);
+ const lake=new THREE.Mesh(new THREE.PlaneGeometry(56,14),
+  new THREE.MeshStandardMaterial({map:lakeTex,color:0x9db8c8,roughness:.14,metalness:.25,envMapIntensity:1.1,transparent:true,opacity:.52}));
+ lake.rotation.x=-Math.PI/2;lake.position.set(0,-.32,-23);scene.add(lake);
  /* drifting clouds */
  for(let i=0;i<9;i++){
   const cl=new THREE.Group();
-  for(let j=0;j<4;j++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff4e0,transparent:true,opacity:.40,depthWrite:false}));
+  for(let j=0;j<4;j++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff4e0,transparent:true,opacity:.26,depthWrite:false}));
    sp.position.set(j*2.4-3.6,(rnd()-.5)*1.2,0);const sc=5+rnd()*5;sp.scale.set(sc,sc*.42,1);cl.add(sp)}
-  cl.position.set(-34+rnd()*68,6.2+rnd()*3.6,-29-rnd()*3);
+  cl.position.set(-34+rnd()*68,7.0+rnd()*3.2,-30-rnd()*2);
   cl.userData.sp=.14+rnd()*.22;scene.add(cl);outside.clouds.push(cl)}
  /* stars (night) */
  const sn=420,spos=new Float32Array(sn*3);
@@ -455,9 +463,9 @@ for(const a of[-112,112]){
   const fin=sph(.045,M.gold,rp.x+tang.x*e,3.62,rp.z+tang.z*e);scene.add(fin)}}
 /* magic portraits: breathing sway + travelling candlelight sheen (shader) */
 const portraitMats=[];
-function magicPortraitMat(phase){
+function magicPortraitMat(phase,texture){
  const m=new THREE.ShaderMaterial({
-  uniforms:{uTex:{value:portraitImg},uTime:{value:0},uPhase:{value:phase}},
+  uniforms:{uTex:{value:texture||portraitImg},uTime:{value:0},uPhase:{value:phase}},
   vertexShader:`varying vec2 vUv;uniform float uTime,uPhase;
    void main(){vUv=uv;vec3 p=position;
     p.z+=sin(uTime*.9+uPhase+uv.y*4.0)*.006;
@@ -474,13 +482,192 @@ function magicPortraitMat(phase){
     col.rgb*=0.82+0.24*vig;
     gl_FragColor=vec4(col.rgb,1.0);}`});
  portraitMats.push(m);return m}
-for(const[a,y,sc]of[[-68,2.72,1],[68,2.72,1],[-135,2.88,.92],[135,2.88,.92]]){
- const g=new THREE.Group();
+/* five distinct dorm portraits, each with own identity + 15 muttered lines.
+   Bubble only, never uses Ash's subtitle bar or voice. */
+const PORTRAITS=[
+{name:'Violet Hart',zh:'维奥莱特·哈特夫人',title:'前任级长',a:-68,y:2.72,sc:1,
+ cfg:{bg:['#4a2c3a','#241418'],robe:'#5d1f30',trim:'#c9a35f',skin:'#e8c39a',hair:'#8a3b26',style:'bun',mouth:'stern'},
+ lines:[
+  ['Shoes off the bed. I can see you.','脚从床上拿下来，我看得见。'],
+  ['In my day, curfew meant curfew.','我那会儿，宵禁就是宵禁。'],
+  ['Who left that scarf on the floor again?','谁又把围巾扔地上了？'],
+  ['A tidy bed is a tidy mind. Mostly.','床铺整齐，脑子才整齐。大概吧。'],
+  ['I once deducted points from my own brother.','我当年连亲弟弟的分都扣过。'],
+  ['That cat has better manners than some students.','那只猫比某些学生有礼貌多了。'],
+  ['Candles near curtains. Honestly.','蜡烛挨着窗帘。真是的。'],
+  ['Homework first. Gossip after.','先写作业，再聊八卦。'],
+  ['I am not asleep, I am supervising.','我没睡，我在监督。'],
+  ['Someone has been sneaking snacks. Again.','又有人偷吃零食了。'],
+  ['Straighten that portrait. Not mine. His.','把那幅画像挂正。不是我的，是他的。'],
+  ['Gryffindor courage, yes. Chaos, no.','格兰芬多要勇气，不要乱成一团。'],
+  ['If the Bludger breaks a window, I saw nothing.','游走球要是砸了窗，我什么都没看见。'],
+  ['Warm milk and an early night. Doctor Hart.','热牛奶，早点睡。哈特大夫说的。'],
+  ['Good girls. And good cat.','都是好姑娘。猫也是好猫。']]},
+{name:'Edmund Blackwood',zh:'埃德蒙·布莱克伍德',title:'前魁地奇队长',a:68,y:2.72,sc:1,
+ cfg:{bg:['#2e3a2c','#161c14'],robe:'#33402c',trim:'#c9a35f',skin:'#d9a878',hair:'#3a2a1c',style:'beard',mouth:'grin'},
+ lines:[
+  ['Best Beater I ever saw slept in that bed.','我见过最好的击球手就睡那张床。'],
+  ['Rain never stopped a match. Only lightning.','下雨从不停赛。只有打雷停。'],
+  ['That broom wants polishing, not praise.','那把扫帚要擦亮，不要夸它。'],
+  ['We beat Slytherin by ten points. Ten!','我们赢斯莱特林十分。整整十分！'],
+  ['A Bludger to the ribs builds character.','肋骨挨一记游走球，练性格。'],
+  ['Cat would make a fine Seeker. Quick paws.','这猫能当找球手，爪子快。'],
+  ['Never trust a calm Quidditch pitch.','别信风平浪静的魁地奇球场。'],
+  ['I still hear the crowd on windy nights.','刮风的夜里我还听得见观众喊。'],
+  ['Eat before the match. Always.','比赛前先吃饭。永远。'],
+  ['That scarf has seen better winters.','那条围巾见过更好的冬天。'],
+  ['Courage is just fear with good boots.','勇气就是穿了好靴子的害怕。'],
+  ['Someone snores like a troll. Not naming names.','有人打鼾像巨怪。不点名了。'],
+  ['Polish, grip, aim, swing. In that order.','擦亮，握紧，瞄准，挥棒。就这个顺序。'],
+  ['The lake looks calm. Deceitful thing.','黑湖看着平静。骗人的玩意儿。'],
+  ['Sleep well, team. Training at dawn. In spirit.','睡吧，队员们。黎明训练。精神上。']]},
+{name:'Millicent Prewett',zh:'米丽森特·普鲁伊特',title:'前图书管理员',a:-135,y:2.88,sc:.92,
+ cfg:{bg:['#3c3448','#1c1826'],robe:'#3a3350',trim:'#b8a888',skin:'#e5c8a8',hair:'#b8b0a4',style:'glasses',mouth:'soft'},
+ lines:[
+  ['Chapter twelve. Nobody ever reads chapter twelve.','第十二章。从来没人读第十二章。'],
+  ['Shh. The books are dreaming.','嘘。书在做梦呢。'],
+  ['That card belongs in a sleeve, dear.','那张卡该放进卡套里，亲爱的。'],
+  ['I catalogued this dorm once. Twice, actually.','我给这寝室编过目。编了两次。'],
+  ['Dust is just old magic settling.','灰尘不过是旧魔法落下来。'],
+  ['A bent page corner is a small tragedy.','书页折角是场小悲剧。'],
+  ['The cat reads over shoulders. I approve.','这猫爱凑着看书。我批准。'],
+  ['Latin first, then the spell. Always.','先学拉丁文，再念咒。永远。'],
+  ['Someone left crumbs in a first edition.','有人把饼干渣掉进初版书里了。'],
+  ['Quiet girls, loud minds. My favourite kind.','安静的姑娘，热闹的脑子。我最喜欢。'],
+  ['I remember every book I ever lent. Every one.','我借出去的每本书都记得。每一本。'],
+  ['Rain on the tower roof. Best reading weather.','雨打塔楼顶。最适合读书。'],
+  ['Mind the ink pot, it has ambitions.','小心墨水瓶，它有野心。'],
+  ['Stories keep a room warm. Remember that.','故事能让屋子暖和。记住。'],
+  ['Goodnight, dears. Mark your pages.','晚安，亲爱的们。夹好书签。']]},
+{name:'Tobias Finch',zh:'托比亚斯·芬奇',title:'多蒂的曾祖父 · 发明家',a:135,y:2.88,sc:.92,
+ cfg:{bg:['#54402e','#2a1e12'],robe:'#6a4a2a',trim:'#d8b26a',skin:'#eec39c',hair:'#a85a2c',style:'messy',mouth:'grin'},
+ lines:[
+  ['It only exploded twice. Progress!','才炸了两次。进步了！'],
+  ['Dotty gets the card trick from my side.','多蒂藏卡片是随我这边。'],
+  ['A pillow is just a soft machine for dreams.','枕头就是台软乎乎的做梦机器。'],
+  ['Never oil a hinge with pumpkin juice.','别用南瓜汁给合页上油。'],
+  ['I hid a sweet in that wall in 1897.','我1897年在那面墙里藏了颗糖。'],
+  ['The cat knows where everything is. Ask the cat.','猫知道东西都在哪。问猫。'],
+  ['Gears, springs, and a little courage.','齿轮，弹簧，再加一点勇气。'],
+  ['My eyebrows grew back eventually.','我的眉毛后来长回来了。'],
+  ['If it hums, step back. If it sings, run.','它嗡嗡响就后退。它唱歌就跑。'],
+  ['Best inventions start as accidents.','最好的发明都始于意外。'],
+  ['Someone moved my wrench. In 1903.','有人动了我的扳手。1903年的事了。'],
+  ['Chocolate Frogs jump farther in winter. Fact.','巧克力蛙冬天跳得远。事实。'],
+  ['I nearly invented the self-making bed. Nearly.','我差点发明自动铺床。差一点。'],
+  ['Curiosity first. Bandages second.','先好奇。再绷带。'],
+  ['Dream something impossible tonight, girls.','今晚做个不可能的梦吧，姑娘们。']]},
+{name:'Arabella Fenwick',zh:'阿拉贝拉·芬威克',title:'前天文课助教',a:21,y:2.72,sc:.96,
+ cfg:{bg:['#26324e','#121828'],robe:'#2c3a5c',trim:'#d8c88a',skin:'#a8704c',hair:'#1c1410',style:'waves',mouth:'soft'},
+ lines:[
+  ['Mars is bright tonight. Tempers will follow.','今晚火星很亮。脾气也会跟着来。'],
+  ['Count the stars, then make a wish anyway.','数完星星，照样许愿。'],
+  ['The moon watches this tower kindly.','月亮对这座塔很温柔。'],
+  ['I charted comets from that very window.','我就在那扇窗边画过彗星图。'],
+  ['A clear night is a letter from the sky.','晴夜是天空写来的信。'],
+  ['The cat sees things in the dark. So do I.','猫在黑暗里看得见东西。我也是。'],
+  ['Venus before breakfast. Best omen there is.','早餐前看见金星。最好的兆头。'],
+  ['Clouds are only curtains. Stars wait behind.','云只是帘子。星星在后面等。'],
+  ['Name a star after someone you miss.','用想念的人给星星起名吧。'],
+  ['Telescopes and teacups. Both need care.','望远镜和茶杯。都得小心。'],
+  ['The lake borrows the sky every night.','黑湖每晚借走一片天。'],
+  ['Sleep is just orbiting for a while.','睡觉不过是绕轨道转一会儿。'],
+  ['That constellation is showing off again.','那个星座又在显摆了。'],
+  ['Dawn comes soft over the mountains. Watch.','黎明从山后轻轻来。看着。'],
+  ['Goodnight, little astronomers.','晚安，小天文学家们。']]}];
+
+/* painted portrait texture per person: distinct face/hair/robe, not one repeated image */
+function portraitTexture(cfg){
+ return tex(384,512,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,cfg.bg[0]);gr.addColorStop(1,cfg.bg[1]);
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(216,178,106,.35)';g.lineWidth=5;
+  g.beginPath();g.ellipse(192,238,142,196,0,0,7);g.stroke();
+  g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(192,238,134,188,0,0,7);g.fill();
+  /* shoulders / robe */
+  g.fillStyle=cfg.robe;g.beginPath();g.ellipse(192,468,148,128,0,Math.PI,0);g.fill();
+  g.fillStyle=cfg.trim;g.beginPath();g.moveTo(158,368);g.lineTo(192,452);g.lineTo(226,368);
+  g.lineTo(208,360);g.lineTo(192,408);g.lineTo(176,360);g.closePath();g.fill();
+  g.fillStyle='#f0e2c8';g.beginPath();g.moveTo(172,362);g.lineTo(192,414);g.lineTo(212,362);
+  g.lineTo(192,376);g.closePath();g.fill();
+  /* neck + face */
+  g.fillStyle=cfg.skin;g.fillRect(174,300,36,66);
+  g.beginPath();g.ellipse(192,228,63,82,0,0,7);g.fill();
+  g.beginPath();g.ellipse(129,238,11,17,0,0,7);g.ellipse(255,238,11,17,0,0,7);g.fill();
+  /* hair by style */
+  g.fillStyle=cfg.hair;
+  if(cfg.style==='bun'){g.beginPath();g.ellipse(192,138,44,34,0,0,7);g.fill();
+   g.beginPath();g.ellipse(192,176,68,52,0,Math.PI,0);g.fill();
+   g.fillRect(124,176,14,74);g.fillRect(246,176,14,74)}
+  else if(cfg.style==='beard'){g.beginPath();g.ellipse(192,168,68,48,0,Math.PI,0);g.fill();
+   g.beginPath();g.ellipse(192,292,58,66,0,0,Math.PI);g.fill();
+   g.fillRect(128,190,16,96);g.fillRect(240,190,16,96)}
+  else if(cfg.style==='glasses'){g.beginPath();g.ellipse(192,132,40,30,0,0,7);g.fill();
+   g.beginPath();g.ellipse(192,174,67,50,0,Math.PI,0);g.fill();
+   g.fillRect(126,174,13,58);g.fillRect(245,174,13,58)}
+  else if(cfg.style==='messy'){for(let i=0;i<9;i++){g.beginPath();
+    g.ellipse(140+i*13,158-((i*37)%26),24,30,(i-4)*.22,0,7);g.fill()}
+   g.fillRect(126,180,12,44);g.fillRect(246,180,12,44)}
+  else{ /* waves */
+   g.beginPath();g.ellipse(192,196,82,104,0,Math.PI,0);g.fill();
+   g.fillRect(112,196,30,168);g.fillRect(242,196,30,168);
+   g.fillStyle=cfg.skin;g.beginPath();g.ellipse(192,232,58,78,0,0,7);g.fill();
+   g.fillStyle=cfg.hair;g.beginPath();g.ellipse(192,170,64,42,0,Math.PI,0);g.fill()}
+  /* brows, eyes, nose */
+  g.strokeStyle='rgba(40,24,18,.85)';g.lineWidth=5;g.lineCap='round';
+  g.beginPath();g.moveTo(150,214);g.quadraticCurveTo(166,206,182,213);g.stroke();
+  g.beginPath();g.moveTo(202,213);g.quadraticCurveTo(218,206,234,214);g.stroke();
+  g.fillStyle='#2a1c16';
+  g.beginPath();g.ellipse(166,230,7,5,0,0,7);g.ellipse(218,230,7,5,0,0,7);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(168,228,2,0,7);g.arc(220,228,2,0,7);g.fill();
+  g.strokeStyle='rgba(120,70,45,.7)';g.lineWidth=3.4;
+  g.beginPath();g.moveTo(192,238);g.quadraticCurveTo(186,258,194,264);g.stroke();
+  /* mouth */
+  g.strokeStyle=cfg.style==='beard'?'#e8c39a':'#8a4450';g.lineWidth=4.4;
+  g.beginPath();
+  if(cfg.mouth==='stern'){g.moveTo(172,288);g.lineTo(212,288)}
+  else if(cfg.mouth==='grin'){g.arc(192,278,24,.25,Math.PI-.25)}
+  else g.arc(192,276,19,.45,Math.PI-.45);
+  g.stroke();
+  if(cfg.style==='glasses'){g.strokeStyle='#c9a35f';g.lineWidth=4;
+   g.beginPath();g.arc(166,230,24,0,7);g.stroke();
+   g.beginPath();g.arc(218,230,24,0,7);g.stroke();
+   g.beginPath();g.moveTo(190,228);g.lineTo(194,228);g.stroke();
+   g.strokeStyle='rgba(120,80,60,.45)';g.lineWidth=2.4;
+   g.beginPath();g.moveTo(148,262);g.quadraticCurveTo(160,270,172,266);g.stroke();
+   g.beginPath();g.moveTo(212,266);g.quadraticCurveTo(224,270,236,262);g.stroke()}
+  if(cfg.style==='messy'){g.fillStyle='rgba(160,90,50,.75)';
+   for(let i=0;i<26;i++){const fx=142+((i*53)%100),fy=248+((i*29)%30);
+    g.beginPath();g.arc(fx,fy,2.1,0,7);g.fill()}}
+  if(cfg.style==='waves'){g.fillStyle='#e8d28a';
+   g.beginPath();const cx=192,cy=402;
+   for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,r=i%2?7:17;
+    const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;i?g.lineTo(px,py):g.moveTo(px,py)}
+   g.closePath();g.fill()}
+  if(cfg.style==='bun'){g.fillStyle='#c9a35f';g.beginPath();g.arc(192,398,10,0,7);g.fill();
+   g.fillStyle='#7e2438';g.beginPath();g.arc(192,398,5.5,0,7);g.fill()}
+  grain(g,w,h,1500,.07)})}
+function plaqueTexture(name){
+ return tex(512,96,(g,w,h)=>{g.fillStyle='#3a2a16';g.fillRect(0,0,w,h);
+  g.strokeStyle='#c9a35f';g.lineWidth=4;g.strokeRect(7,7,w-14,h-14);
+  g.fillStyle='#e8cf96';g.font='italic 40px Georgia';g.textAlign='center';
+  g.fillText(name,w/2,62)})}
+ashRefs.portraits=[];
+
+for(const P of PORTRAITS){
+ const sc=P.sc,g=new THREE.Group();
  g.add(box(.82*sc,1.06*sc,.07,M.gold,0,0,0));
  g.add(box(.70*sc,.94*sc,.03,M.woodDeep,0,0,.03));
- const pic=new THREE.Mesh(new THREE.PlaneGeometry(.64*sc,.88*sc),magicPortraitMat(a));
- pic.position.z=.055;g.add(pic);wallItem(a,y,g)}
-for(const a of[-152,-103,-21,21,103,152]){
+ const pic=new THREE.Mesh(new THREE.PlaneGeometry(.64*sc,.88*sc),
+  magicPortraitMat(P.a,portraitTexture(P.cfg)));
+ pic.position.z=.055;g.add(pic);
+ const plaque=new THREE.Mesh(new THREE.PlaneGeometry(.62*sc,.115*sc),
+  new THREE.MeshBasicMaterial({map:plaqueTexture(P.name),toneMapped:false}));
+ plaque.position.set(0,-.62*sc,.045);g.add(plaque);
+ wallItem(P.a,P.y,g);
+ const wp=polar(P.a,R-.10,P.y);
+ ashRefs.portraits.push({...P,pos:wp})}
+for(const a of[-152,-103,-21,103,152]){
  const g=new THREE.Group();
  g.add(box(.13,.38,.05,M.brass,0,0,-.02));
  const arm=cyl(.018,.018,.24,M.brass,0,.10,.12);arm.rotation.x=Math.PI/2;g.add(arm);
@@ -536,11 +723,35 @@ document.getElementById('loadskip').addEventListener('click',()=>{degraded=true;
 const loadGLB=f=>new Promise((res,rej)=>loader.load('assets-opt/'+f,g=>res(g.scene),undefined,rej));
 const loadGLTF=f=>new Promise((res,rej)=>loader.load('assets-opt/'+f,res,undefined,rej));
 const texByMat={},canopyMats=[];
+
+const hueTexCache={};
+function hueShiftTex(tex,deg){
+ if(!deg||!tex||!tex.image)return tex;
+ if(hueTexCache[deg])return hueTexCache[deg];
+ const img=tex.image,c=document.createElement('canvas');
+ c.width=img.width||1024;c.height=img.height||1024;
+ const g=c.getContext('2d');g.drawImage(img,0,0);
+ try{const id=g.getImageData(0,0,c.width,c.height),d=id.data,sh=deg/360;
+  for(let i=0;i<d.length;i+=4){const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255;
+   if(r<.16||r<gg*1.28||r<b*1.28)continue; /* only red canopy/throw pixels */
+   const mx=r,mn=Math.min(gg,b),df=mx-mn;if(df<.05)continue;
+   let h=((gg-b)/df)%6;if(h<0)h+=6;h=h/6+sh;h-=Math.floor(h);
+   const sat=df/mx,val=mx,cc=val*sat,x=cc*(1-Math.abs((h*6)%2-1)),m=val-cc;
+   let rr,ggg,bb;const seg=Math.floor(h*6)%6;
+   if(seg===0){rr=cc;ggg=x;bb=0}else if(seg===1){rr=x;ggg=cc;bb=0}
+   else if(seg===2){rr=0;ggg=cc;bb=x}else if(seg===3){rr=0;ggg=x;bb=cc}
+   else if(seg===4){rr=x;ggg=0;bb=cc}else{rr=cc;ggg=0;bb=x}
+   d[i]=(rr+m)*255;d[i+1]=(ggg+m)*255;d[i+2]=(bb+m)*255}
+  g.putImageData(id,0,0)}catch(e){return tex}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ t.wrapS=tex.wrapS;t.wrapT=tex.wrapT;t.flipY=tex.flipY;t.anisotropy=8;
+ hueTexCache[deg]=t;return t}
 function prep(obj,tint={}){
  obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
   const mats=Array.isArray(o.material)?o.material:[o.material];
   o.material=mats.map(m=>{const c=m.clone();
    if(tint.__all)c.color.multiply(new THREE.Color(tint.__all));
+   if(tint.canopyHue&&c.map)c.map=hueShiftTex(c.map,tint.canopyHue);
    if(tint[m.name])c.color.set(tint[m.name]);
    else if(m.name==='canopyWine')c.color.set(0xb03a4e);
    else if(m.name==='canopyWineDark')c.color.set(0x8e2438);
@@ -600,7 +811,7 @@ async function buildHeroes(){
  await Promise.all(essential.map(async n=>{try{loaded[n]=await loadGLB(n+'.glb')}catch(e){console.warn(n,e)}
   setProgress(++doneCount,essential.length+2)}));
  function placeAllAgain(loaded){
- const DIMS={bed:[1.65,2.35,2.09,.73],stove:[0.89,3.67,1.08,0],nightstand:[.57,.70,.42,.74],
+ const DIMS={bed:[1.62,2.12,2.09,.73],stove:[0.89,3.67,1.08,0],nightstand:[.57,.70,.42,.74],
   chest:[.96,.62,.52,.60],suitcase:[1.61,.57,.24,.36],table:[1.80,.55,.66,.56],bench:[1.16,.89,.50,.54],
   cabinet:[1.72,2.36,1.13,0],bookshelf:[1.37,2.06,.58,0],armchair:[.85,1.07,.77,.47],
   'coffee-table':[1.54,.52,.97,.50],'rocking-chair':[.71,.99,.83,.47],sofa:[1.57,.80,.66,.47],
@@ -639,13 +850,13 @@ async function buildHeroes(){
  (placingPhase===0&&addLampLight(0,3.6,3.4,6));(placingPhase===0&&glowSprite(0,3.8,3.4,2.2,.35));
  /* beds radial: Ash east(82) Maeve west(-82) Dottie SW(-148) Nora SE(148) */
  const bedDefs=[
-  {a:82,kind:'ash',tint:{canopyWine:0xb03a4e,canopyWineDark:0x8e2438,throwMat:0x8e2438,pillowMat:0xc85a6a}},
-  {a:-82,kind:'maeve',tint:{canopyWine:0x51683f,canopyWineDark:0x3c5230,throwMat:0x435c33,pillowMat:0x74905c}},
-  {a:-148,kind:'dottie',tint:{canopyWine:0x7e3a56,canopyWineDark:0x5c2a40,throwMat:0x5c2a40,pillowMat:0xa05a76}},
-  {a:148,kind:'nora',tint:{canopyWine:0x4a4a72,canopyWineDark:0x363656,throwMat:0x363656,pillowMat:0x6a6a96}}];
+  {a:82,kind:'ash',tint:{canopyHue:0}},
+  {a:-82,kind:'maeve',tint:{canopyHue:115}},
+  {a:-148,kind:'dottie',tint:{canopyHue:-42}},
+  {a:148,kind:'nora',tint:{canopyHue:-128}}];
  for(const def of bedDefs){
   const c=polar(def.a,5.35,0);
-  const bed=place('bed',c.x,c.z,-def.a*D+Math.PI,1.02,0,def.tint);
+  const bed=place('bed',c.x,c.z,-def.a*D,1.02,0,def.tint); /* hunyuan head local +Z: head to wall */
   if(def.kind==='nora'&&bed&&placingPhase===0){ashRefs.noraBed=bed;ashRefs.noraCenter=c.clone();
    ashRefs.noraCanopyMats=[];bed.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];
     for(const m of ms)if(m.name&&m.name.startsWith('canopy'))ashRefs.noraCanopyMats.push(m)}})}
@@ -691,7 +902,7 @@ async function buildHeroes(){
     const picMat=new THREE.MeshBasicMaterial({map:posterTex,toneMapped:false});
     const pic=new THREE.Mesh(new THREE.PlaneGeometry(.57,.42),picMat);pic.position.z=.038;frame.add(pic);
     ashRefs.photoFrame=frame;ashRefs.photoPic=pic;ashRefs.photoMat=picMat;ashRefs.posterTex=posterTex;
-    clickProxy('photo',fp.x,fp.y,fp.z,.58);
+    clickProxy('photo',fp.x,fp.y,fp.z,.88);
     /* wand lying on Ash nightstand */
     if(ns){
      const wand=new THREE.Group();
@@ -728,19 +939,27 @@ async function buildHeroes(){
     if(suit){
      const inner=new THREE.Group();inner.position.copy(suit.position);
      inner.rotation.y=suit.rotation.y;inner.visible=false;scene.add(inner);
+     /* shallow tray on the case top so contents read as inside, not floating */
+     inner.add(box(.94,.045,.21,M.wineDark,0,.375,0));
+     inner.add(box(.98,.07,.025,M.leather,0,.39,.105));
+     inner.add(box(.98,.07,.025,M.leather,0,.39,-.105));
+     inner.add(box(.025,.07,.21,M.leather,-.49,.39,0));
+     inner.add(box(.025,.07,.21,M.leather,.49,.39,0));
      const scarf=mesh(new THREE.TorusGeometry(.17,.055,10,26),M.wine,-.22,.40,0);
-     scarf.rotation.x=Math.PI/2;inner.add(scarf);
+     scarf.rotation.x=Math.PI/2;scarf.scale.set(1,.58,1);scarf.position.y=.43;inner.add(scarf);
      for(let i=0;i<4;i++){const band=mesh(new THREE.TorusGeometry(.172,.057,8,6,.5),M.gold,-.22,.40,0);
-      band.rotation.set(Math.PI/2,0,i*1.57);inner.add(band)}
+      band.rotation.set(Math.PI/2,0,i*1.57);band.scale.set(1,.58,1);band.position.y=.43;inner.add(band)}
      for(const sx of[-1,1]){const lens=mesh(new THREE.TorusGeometry(.075,.02,8,20),M.brass,.16+sx*.085,.42,.02);
       lens.rotation.x=Math.PI/2.4;inner.add(lens);
       const glass2=sph(.068,new THREE.MeshStandardMaterial({color:0x9fc4d8,roughness:.15,metalness:.3,transparent:true,opacity:.75}),.16+sx*.085,.42,.02);
       glass2.scale.y=.35;inner.add(glass2)}
      inner.add(box(.30,.03,.05,M.leather,.16,.40,-.10));
-     const letter=box(.26,.012,.34,new THREE.MeshStandardMaterial({map:homeworkTex,roughness:.92}),.02,.44,.16);
-     letter.rotation.set(-.5,.4,0);inner.add(letter);
-     const lidPivot=new THREE.Group();lidPivot.position.set(0,.37,-.10);inner.add(lidPivot);
-     const lid=box(1.0,.05,.24,M.leather,0,.02,.10);lidPivot.add(lid);
+     const letter=box(.24,.012,.17,new THREE.MeshStandardMaterial({map:homeworkTex,roughness:.92}),.02,.44,.16);
+     letter.rotation.set(-.18,.25,0);letter.position.set(.05,.46,.03);inner.add(letter);
+     const lidPivot=new THREE.Group();lidPivot.position.set(0,.40,-.105);inner.add(lidPivot);
+     const lid=box(.96,.04,.21,M.leather,0,.015,.105);lidPivot.add(lid);
+     const lidLining=box(.88,.012,.17,M.wine,0,-.012,.105);lidPivot.add(lidLining);
+     const lidStrap=box(.10,.05,.22,M.woodDeep,0,.02,.105);lidPivot.add(lidStrap);
      lidPivot.rotation.x=0;
      ashRefs.suitInner=inner;ashRefs.suitLid=lidPivot;
     }
@@ -805,13 +1024,31 @@ async function buildHeroes(){
   place('books',p.x+.8,p.z,0.4,.5,.63)}
  /* bookshelves + cabinets south wall replacing code versions visually */
  for(const a of[-168,168]){
-  const b=placePolar('bookshelf',a,7.05,0,1.08,0,0,{__all:0x84644a});
-  if(b)(placingPhase===0&&obstacles.push({x:b.position.x,z:b.position.z,r:1.0}));
-  const p=polar(a,6.92,0),tg=new THREE.Vector3(Math.cos(a*D),0,Math.sin(a*D));
-  for(let s=0;s<3;s++)for(let i=0;i<7;i++){
-   const bk=box(.055,.3+rnd()*.12,.2,std([0x711c2c,0x33523a,0x2c3e5c,0x7d5a2a,0x5d2a4a][(rnd()*5)|0],.9),
-     p.x+tg.x*(i-3)*.15,.55+s*.52,p.z+tg.z*(i-3)*.15);
-   bk.rotation.y=-a*D;scene.add(bk)}
+  /* code-built shelf: GLB shelf had bright painted book stripes in its texture;
+     this one carries real 3D spines in wine/gilt/brown only, built once (no jitter) */
+  if(placingPhase===0){
+   const g=new THREE.Group();const bp=polar(a,7.02,0);
+   g.position.copy(bp);g.rotation.y=-a*D;scene.add(g);
+   const shelfWood=std(0x5a3d24,.78,0,woodTex);
+   g.add(box(1.5,2.3,.06,shelfWood,0,1.15,-.26));
+   for(const sx of[-1,1])g.add(box(.07,2.3,.56,shelfWood,sx*.72,1.15,0));
+   g.add(box(1.58,.10,.62,shelfWood,0,2.34,0));
+   g.add(box(1.58,.14,.62,shelfWood,0,.07,0));
+   const spineCols=[0x5d1a26,0x4a1420,0x6e2434,0x54402a,0x63502e,0x2e4030,0x27334a,0x3e2836,0x4c3423];
+   for(let s2=0;s2<4;s2++){const shelfY=.16+s2*.54;
+    g.add(box(1.42,.045,.52,shelfWood,0,shelfY,0));
+    let off=-.66;
+    while(off<.60){const bw=.045+rnd()*.05,bh=.32+rnd()*.14,bd=.30+rnd()*.05;
+     const bk=box(bw,bh,bd,std(spineCols[(rnd()*spineCols.length)|0],.88),
+       off+bw/2,shelfY+.025+bh/2,-.02);
+     if(rnd()<.07)bk.rotation.z=.10;
+     g.add(bk);
+     for(const fy of[.20,.80])g.add(box(bw*.92,.016,.012,M.gold,
+       off+bw/2,shelfY+.025+bh*fy,-.02+bd/2+.004));
+     off+=bw+.008+rnd()*.02}}
+   obstacles.push({x:bp.x,z:bp.z,r:1.0});
+   platforms.push({x:bp.x,z:bp.z,ry:-a*D,hx:.78,hz:.32,top:2.4,stand:false,name:'bookshelf'});
+  }
  }
  for(const a of[-128,128]){
   const c=placePolar('cabinet',a,6.75,0,.98,0,0,{__all:0x8f7052});
@@ -929,7 +1166,7 @@ async function buildHeroes(){
  window.__stage='cat-loaded';
  cat=prep(catG.scene);
  cat.scale.setScalar(1.6);
- ashRefs.catBones={};cat.traverse(o=>{if(o.isBone)ashRefs.catBones[o.name]=o});
+ ashRefs.catBones={};ashRefs.catBoneRest={};cat.traverse(o=>{if(o.isBone){ashRefs.catBones[o.name]=o;ashRefs.catBoneRest[o.name]=o.rotation.clone()}});
  cat.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial)o.material.envMapIntensity=.35});
  scene.add(cat);
  catMixer=new THREE.AnimationMixer(cat);
@@ -1091,7 +1328,7 @@ function triggerInteract(id){
   if(!interact.video){
    const v=document.createElement('video');
    v.loop=true;v.playsInline=true;v.preload='auto';
-   for(const[src,type]of[['assets-opt/photo.webm','video/webm'],['assets-opt/photo.mp4','video/mp4']]){
+   for(const[src,type]of[['assets-opt/photo.mp4','video/mp4'],['assets-opt/photo.webm','video/webm']]){
     const so=document.createElement('source');so.src=src;so.type=type;v.appendChild(so)}
    const vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;
    interact.video=v;interact.videoTex=vt;
@@ -1099,6 +1336,7 @@ function triggerInteract(id){
   if(interact.videoOn){interact.video.pause();interact.videoOn=false;subtitleHoldUntil=performance.now()+2000;
    ashRefs.photoMat.map=ashRefs.posterTex;ashRefs.photoMat.needsUpdate=true}
   else{ashRefs.photoMat.map=interact.videoTex;ashRefs.photoMat.needsUpdate=true;
+   try{interact.video.currentTime=0}catch(e){} interact.video.muted=false;
    const holdPhoto=()=>{if(isFinite(interact.video.duration))subtitleHoldUntil=performance.now()+(interact.video.duration-interact.video.currentTime+2)*1000};
    interact.video.addEventListener('loadedmetadata',holdPhoto);interact.video.addEventListener('seeked',holdPhoto);holdPhoto();
    interact.video.play().catch(()=>{interact.video.muted=true;
@@ -1218,11 +1456,14 @@ function updateInteract(dt,t){
  if(!interact.active)return;
  if(interact.path||interact.waitGuide)interact.until=now+9000;
  if(now>interact.until){restoreInteract();return}
+ /* lid opens immediately on click, not after the cat arrives */
+ if(interact.active==='suitcase'&&ashRefs.suitLid)
+  ashRefs.suitLid.rotation.x+=((-1.62)-ashRefs.suitLid.rotation.x)*Math.min(1,dt*4);
  /* walk path following */
  if(interact.path){
   const P=interact.path,target=P.pts[P.i];
   const dx=target.x-catState.pos.x,dz=target.z-catState.pos.z,dist=Math.hypot(dx,dz);
-  if(dist<.14){P.i++;if(P.i>=P.pts.length){interact.path=null;interact.phase=1}}
+  if(dist<.30){P.i++;if(P.i>=P.pts.length){interact.path=null;interact.phase=1}}
   else{
    catState.speed=P.speed;
    catState.pos.x+=dx/dist*P.speed*dt;catState.pos.z+=dz/dist*P.speed*dt;
@@ -1258,7 +1499,7 @@ function updateInteract(dt,t){
   ashRefs.bat.position.y=.06+Math.abs(Math.sin(t*9))*.05;
  }
  if(id==='suitcase'&&ashRefs.suitLid){
-  ashRefs.suitLid.rotation.x+=((-1.95)-ashRefs.suitLid.rotation.x)*Math.min(1,dt*4);
+  ashRefs.suitLid.rotation.x+=((-1.62)-ashRefs.suitLid.rotation.x)*Math.min(1,dt*4); /* upright, no swing into bat/case */
  }
  if(id==='broom'&&ashRefs.broom){
   const b=ashRefs.broomBase;
@@ -1320,7 +1561,7 @@ function updateInteract(dt,t){
 let downX=0,downY=0,downT=0;
 canvas.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;downT=performance.now()});
 canvas.addEventListener('pointerup',e=>{
- if(Math.hypot(e.clientX-downX,e.clientY-downY)>7||performance.now()-downT>450)return;
+ if(Math.hypot(e.clientX-downX,e.clientY-downY)>14||performance.now()-downT>750)return;
  const ndc=new THREE.Vector2((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
  const rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
  const hits=rc.intersectObjects(interactTargets,false);
@@ -1339,16 +1580,22 @@ window.__setTime=setTime;window.__catState=catState;window.__platforms=platforms
  if(q.get('x'))catState.pos.x=parseFloat(q.get('x'));
  if(q.get('z'))catState.pos.z=parseFloat(q.get('z'));
  if(q.get('y')){catState.pos.y=parseFloat(q.get('y'));catState.ground=catState.pos.y}}
-window.__setCam=(y,p)=>{yaw=y;pitch=p};
+window.__setCam=(y,p)=>{yaw=y;pitch=p};window.__camera=camera;window.__scene=scene;
 /* idle behaviours use existing Sit/Idle clips + procedural bone offsets (no extra clips in model) */
 const idleBeh={t:0,mode:null,until:0,seq:0,force:new URLSearchParams(location.search).get('idle')};
 window.__idleBeh=idleBeh;
+const IDLE_BONES=['Spine','Chest','Neck1','Head','Front_Upper_L','Front_Upper_R','Front_Lower_L','Front_Lower_R','Front_Paw_R','Tail1','Tail2','Ear_L','Ear_R'];
+function resetIdleBones(){if(!ashRefs.catBones)return;
+ for(const n of IDLE_BONES){const b=ashRefs.catBones[n],r=ashRefs.catBoneRest&&ashRefs.catBoneRest[n];
+  if(b&&r)b.rotation.copy(r)}idleBeh.dirty=false}
+/* offsets are absolute from rest pose, reset every frame first:
+   += on bones the clip does not key accumulated forever = cat spinning/inverting */
 function boneRot(name,x,y,z,k){const b=ashRefs.catBones&&ashRefs.catBones[name];if(!b)return;
- b.rotation.x+=x*k;b.rotation.y+=y*k;b.rotation.z+=z*k}
+ b.rotation.x+=x*k;b.rotation.y+=y*k;b.rotation.z+=z*k;idleBeh.dirty=true}
 function updateCatIdle(dt,t){
  if(!cat)return;
  const busy=catState.speed>.12||catState.guide||interact.path||interact.active||catState.air;
- if(busy&&!idleBeh.force){idleBeh.t=0;idleBeh.mode=null;cat.scale.setScalar(1.6);
+ if(busy&&!idleBeh.force){idleBeh.t=0;idleBeh.mode=null;cat.scale.setScalar(1.6);if(idleBeh.dirty)resetIdleBones();
   if(catState.pose&&!interact.active)catState.pose=null;return}
  idleBeh.t+=dt;
  if(idleBeh.force&&idleBeh.mode!==idleBeh.force){idleBeh.mode=idleBeh.force;idleBeh.until=t+999}
@@ -1356,11 +1603,12 @@ function updateCatIdle(dt,t){
   const modes=['sit','stretch','lick','loaf'];
   idleBeh.mode=modes[idleBeh.seq++%modes.length];idleBeh.until=t+6.5}
  if(idleBeh.mode&&t>idleBeh.until&&!idleBeh.force){
-  idleBeh.mode=null;idleBeh.t=0;cat.scale.setScalar(1.6);if(catState.pose)catState.pose=null;return}
+  idleBeh.mode=null;idleBeh.t=0;cat.scale.setScalar(1.6);resetIdleBones();if(catState.pose)catState.pose=null;return}
  if(!idleBeh.mode)return;
  const remain=idleBeh.until-t,age=6.5-remain;
  const k=idleBeh.force?1:THREE.MathUtils.clamp(Math.min(age,remain)/1.1,0,1);
  const e=k*k*(3-2*k);
+ resetIdleBones();
  if(idleBeh.mode==='sit'){catState.pose='sit';return}
  catState.pose=null;
  if(idleBeh.mode==='stretch'){
@@ -1394,6 +1642,33 @@ function updateCatIdle(dt,t){
  }
  if(idleBeh.mode!=='loaf'&&idleBeh.mode!=='stretch')cat.scale.setScalar(1.6);
 }
+
+/* portraits mutter to themselves: bubble only, never Ash's subtitle/voice;
+   pauses while an interaction or Ash voice line is active */
+const portraitBubble=document.getElementById('portraitbubble');
+const portraitTalk={next:performance.now()+(new URLSearchParams(location.search).has('portrait')?800:9000),
+ until:0,pi:0,li:[0,0,0,0,0],cur:null};
+window.__portraitTalk=portraitTalk;window.__portraits=()=>ashRefs.portraits;
+function updatePortraitTalk(now){
+ if(!ashRefs.portraits||!ashRefs.portraits.length)return;
+ if(portraitTalk.cur){
+  if(now>portraitTalk.until){portraitTalk.cur=null;portraitBubble.style.display='none';
+   portraitTalk.next=now+14000+Math.random()*9000;return}
+  const v=portraitTalk.cur.pos.clone();v.y+=.38;camera.updateMatrixWorld();v.project(camera);
+  if(v.z>1||v.x<-1.05||v.x>1.05||v.y<-1.05||v.y>1.05){portraitBubble.style.display='none';return}
+  portraitBubble.style.display='block';
+  portraitBubble.style.left=Math.min(innerWidth-170,Math.max(170,(v.x*.5+.5)*innerWidth))+'px';
+  portraitBubble.style.top=Math.max(86,(-v.y*.5+.5)*innerHeight)+'px';return}
+ if(now<portraitTalk.next)return;
+ if(interact.active||now<subtitleHoldUntil){portraitTalk.next=now+4000;return}
+ const P=ashRefs.portraits[portraitTalk.pi%ashRefs.portraits.length];
+ const line=P.lines[portraitTalk.li[portraitTalk.pi%5]%P.lines.length];
+ portraitTalk.li[portraitTalk.pi%5]++;portraitTalk.pi++;
+ portraitTalk.cur=P;portraitTalk.until=now+6500;
+ portraitBubble.querySelector('.who').textContent=P.zh+' · '+P.title;
+ portraitBubble.querySelector('.en').textContent=line[0];
+ portraitBubble.querySelector('.zh').textContent=line[1];
+ portraitBubble.style.display='block'}
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
@@ -1498,7 +1773,7 @@ function animate(){
  for(const cl of outside.clouds){cl.position.x+=cl.userData.sp*dt;
   if(cl.position.x>40)cl.position.x=-40;
   const nightK=backdropMats.night.opacity;
-  cl.children.forEach(sp=>sp.material.opacity=.40*(1-nightK*.72))}
+  cl.children.forEach(sp=>sp.material.opacity=.26*(1-nightK*.72))}
  if(outside.lakeTex){outside.lakeTex.offset.x+=dt*.012;outside.lakeTex.offset.y=Math.sin(t*.4)*.01}
  if(outside.stars){const nk=backdropMats.night.opacity;
   outside.stars.material.opacity=nk*(.75+.25*Math.sin(t*2.3));
@@ -1514,6 +1789,7 @@ function animate(){
   if(bgm.amb)bgm.amb.volume+=(av-bgm.amb.volume)*Math.min(1,dt*5)}
  /* cat idle behaviours: sit / stretch / lick paw / loaf when left alone */
  updateCatIdle(dt,t);
+ updatePortraitTalk(performance.now());
  if(window.__ready)renderer.render(scene,camera);
 }
 buildHeroes().then(()=>{const act=new URLSearchParams(location.search).get('act');if(act)setTimeout(()=>triggerInteract(act),600)}).catch(e=>{console.error(e);
