@@ -1092,7 +1092,37 @@ async function buildHeroes(){
    ashRefs.puffRing=new THREE.Vector3(r[0],0,r[1])}
   /* Dottie pillow + hidden cards on her bed head */
   {const hp=polar(-148,5.95,0),tg=new THREE.Vector3(Math.cos(-148*D),0,Math.sin(-148*D));
-   const pillow=sph(.34,std(0xe8dcc4,.97),hp.x,.80,hp.z);pillow.scale.set(1.25,.42,.78);
+   const pillow=new THREE.Group();
+   {const pg=new THREE.BoxGeometry(1.55,.46,1.02,40,16,28),pp=pg.attributes.position,pv=new THREE.Vector3();
+    for(let i=0;i<pp.count;i++){pv.fromBufferAttribute(pp,i);
+     const nx=pv.x/.775,nz=pv.z/.51,ny=pv.y/.23;
+     const bulge=Math.pow(Math.max(0,1-Math.pow(Math.abs(nx),3.2)),.42)*Math.pow(Math.max(0,1-Math.pow(Math.abs(nz),3.2)),.42);
+     let y=pv.y*(.34+.78*bulge);
+     const corner=Math.pow(Math.abs(nx*nz),2.2);
+     y+=Math.sign(pv.y||1)*(Math.sin(nx*13+nz*7)*.012+Math.sin(nz*17-nx*5)*.010)*(.35+corner);
+     y-=Math.sign(pv.y||1)*.075*Math.exp(-(nx*nx*2.6+nz*nz*3.4));
+     const pinch=1-.10*Math.exp(-Math.pow(ny,2)*6);
+     pp.setXYZ(i,pv.x*pinch,y,pv.z*pinch)}
+    pg.computeVertexNormals();
+    const fc=document.createElement('canvas');fc.width=fc.height=256;const fg=fc.getContext('2d');
+    fg.fillStyle='#7e2438';fg.fillRect(0,0,256,256);
+    for(let i=0;i<256;i+=3){fg.fillStyle=i%6?'rgba(255,190,190,.10)':'rgba(0,0,0,.12)';fg.fillRect(i,0,1,256);fg.fillRect(0,i,256,1)}
+    fg.strokeStyle='rgba(216,178,106,.5)';fg.lineWidth=1.5;fg.setLineDash([7,5]);
+    for(let d=-256;d<512;d+=64){fg.beginPath();fg.moveTo(d,0);fg.lineTo(d+256,256);fg.stroke();fg.beginPath();fg.moveTo(d+256,0);fg.lineTo(d,256);fg.stroke()}
+    const ftex=new THREE.CanvasTexture(fc);ftex.wrapS=ftex.wrapT=THREE.RepeatWrapping;ftex.repeat.set(2,1.4);ftex.colorSpace=THREE.SRGBColorSpace;
+    const body=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({map:ftex,roughness:.96}));
+    body.castShadow=true;body.receiveShadow=true;pillow.add(body);
+    const pts=[];for(let i=0;i<64;i++){const a=i/64*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+     pts.push(new THREE.Vector3(Math.sign(ca)*.575+ca*.20*(Math.abs(ca)>.72?1:.55),Math.sin(a*7)*.006,Math.sign(sa)*.31+sa*.20*(Math.abs(sa)>.72?1:.55)))}
+    const pipe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),140,.026,8),std(0xc9a15a,.82));
+    pipe.castShadow=true;pillow.add(pipe);
+    for(const sx of[-1,1])for(const sz of[-1,1]){
+     const knot=sph(.045,std(0xc9a15a,.55,.35),sx*.76,0,sz*.50);pillow.add(knot);
+     for(let i=0;i<7;i++){const a=i/7*Math.PI*2;
+      const strand=mesh(new THREE.CylinderGeometry(.006,.009,.17,5),std(0xb98d45,.9),sx*.76+Math.cos(a)*.028,-.10,sz*.50+Math.sin(a)*.028);
+      strand.rotation.set(Math.sin(a)*.38,0,-Math.cos(a)*.38);pillow.add(strand)}}
+    for(const sy of[-1,1]){const btn=sph(.055,std(0x5d1626,.5),0,sy*.155,0);btn.scale.y=.45;pillow.add(btn)}}
+   pillow.scale.setScalar(.55);pillow.position.set(hp.x,.80,hp.z);
    pillow.rotation.y=148*D;scene.add(pillow);
    ashRefs.pillow=pillow;ashRefs.pillowBase=pillow.position.clone();
    ashRefs.flyCards=[];
