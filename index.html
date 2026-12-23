@@ -1339,6 +1339,7 @@ document.getElementById('music').addEventListener('click',e=>{e.stopPropagation(
 window.__bgm=bgm;
 function playVoice(file){try{const a=new Audio('assets-opt/audio/'+file);a.play().catch(()=>{})}catch(e){}}
 function sayVoice(en,zh,file){
+ if(window.__portraitStop)window.__portraitStop();
  say(en,zh,30);bgm.duck=.22;
  try{const a=new Audio('assets-opt/audio/'+file);
   const done=()=>{subtitleHoldUntil=performance.now()+2000;bgm.duck=1};
@@ -1703,36 +1704,51 @@ function updateCatIdle(dt,t){
  if(idleBeh.mode!=='loaf'&&idleBeh.mode!=='stretch')cat.scale.setScalar(1.6);
 }
 
-/* portraits mutter to themselves: bubble only, never Ash's subtitle/voice;
-   pauses while an interaction or Ash voice line is active */
+/* portraits: walk within 2.8m -> English voice (10 lines each, own voice)
+   + bubble subtitle beside portrait; Ash subtitle stays bottom bar, no overlap.
+   Distant muttering remains bubble-only. Voices mutually exclusive with Ash. */
+const PORTRAIT_VOICE=[{"key": "violet", "lines": [["Shoes off the bed. I can see you.", "脚从床上拿下来，我看得见。"], ["In my day, curfew meant curfew.", "我那会儿，宵禁就是宵禁。"], ["Who left that scarf on the floor again?", "谁又把围巾扔地上了？"], ["A tidy bed is a tidy mind. Mostly.", "床铺整齐，脑子才整齐。大概吧。"], ["I once deducted points from my own brother.", "我当年连亲弟弟的分都扣过。"], ["That cat has better manners than some students.", "那只猫比某些学生有礼貌多了。"], ["Candles near curtains. Honestly.", "蜡烛挨着窗帘。真是的。"], ["Homework first. Gossip after.", "先写作业，再聊八卦。"], ["I am not asleep, I am supervising.", "我没睡，我在监督。"], ["Good girls. And good cat.", "都是好姑娘。猫也是好猫。"]]}, {"key": "edmund", "lines": [["Best Beater I ever saw slept in that bed.", "我见过最好的击球手就睡那张床。"], ["Rain never stopped a match. Only lightning.", "下雨从不停赛。只有打雷停。"], ["That broom wants polishing, not praise.", "那把扫帚要擦亮，不要夸它。"], ["We beat Slytherin by ten points. Ten!", "我们赢斯莱特林十分。整整十分！"], ["A Bludger to the ribs builds character.", "肋骨挨一记游走球，练性格。"], ["Cat would make a fine Seeker. Quick paws.", "这猫能当找球手，爪子快。"], ["I still hear the crowd on windy nights.", "刮风的夜里我还听得见观众喊。"], ["Eat before the match. Always.", "比赛前先吃饭。永远。"], ["Courage is just fear with good boots.", "勇气就是穿了好靴子的害怕。"], ["Sleep well, team. Training at dawn. In spirit.", "睡吧，队员们。黎明训练。精神上。"]]}, {"key": "millicent", "lines": [["Shh. The books are dreaming.", "嘘。书在做梦呢。"], ["Chapter twelve. Nobody ever reads chapter twelve.", "第十二章。从来没人读第十二章。"], ["That card belongs in a sleeve, dear.", "那张卡该放进卡套里，亲爱的。"], ["Dust is just old magic settling.", "灰尘不过是旧魔法落下来。"], ["A bent page corner is a small tragedy.", "书页折角是场小悲剧。"], ["The cat reads over shoulders. I approve.", "这猫爱凑着看书。我批准。"], ["Someone left crumbs in a first edition.", "有人把饼干渣掉进初版书里了。"], ["Quiet girls, loud minds. My favourite kind.", "安静的姑娘，热闹的脑子。我最喜欢。"], ["Stories keep a room warm. Remember that.", "故事能让屋子暖和。记住。"], ["Goodnight, dears. Mark your pages.", "晚安，亲爱的们。夹好书签。"]]}, {"key": "tobias", "lines": [["It only exploded twice. Progress!", "才炸了两次。进步了！"], ["Dotty gets the card trick from my side.", "多蒂藏卡片是随我这边。"], ["A pillow is just a soft machine for dreams.", "枕头就是台软乎乎的做梦机器。"], ["Never oil a hinge with pumpkin juice.", "别用南瓜汁给合页上油。"], ["I hid a sweet in that wall in 1897.", "我1897年在那面墙里藏了颗糖。"], ["The cat knows where everything is. Ask the cat.", "猫知道东西都在哪。问猫。"], ["My eyebrows grew back eventually.", "我的眉毛后来长回来了。"], ["If it hums, step back. If it sings, run.", "它嗡嗡响就后退。它唱歌就跑。"], ["Chocolate Frogs jump farther in winter. Fact.", "巧克力蛙冬天跳得远。事实。"], ["Dream something impossible tonight, girls.", "今晚做个不可能的梦吧，姑娘们。"]]}, {"key": "arabella", "lines": [["Mars is bright tonight. Tempers will follow.", "今晚火星很亮。脾气也会跟着来。"], ["Count the stars, then make a wish anyway.", "数完星星，照样许愿。"], ["The moon watches this tower kindly.", "月亮对这座塔很温柔。"], ["I charted comets from that very window.", "我就在那扇窗边画过彗星图。"], ["A clear night is a letter from the sky.", "晴夜是天空写来的信。"], ["The cat sees things in the dark. So do I.", "猫在黑暗里看得见东西。我也是。"], ["Clouds are only curtains. Stars wait behind.", "云只是帘子。星星在后面等。"], ["Name a star after someone you miss.", "用想念的人给星星起名吧。"], ["Sleep is just orbiting for a while.", "睡觉不过是绕轨道转一会儿。"], ["Goodnight, little astronomers.", "晚安，小天文学家们。"]]}];
 const portraitBubble=document.getElementById('portraitbubble');
 const portraitTalk={next:performance.now()+(new URLSearchParams(location.search).has('portrait')?800:9000),
- until:0,pi:0,li:[0,0,0,0,0],cur:null};
+ until:0,pi:0,cur:null,audio:null,voiceLine:null};
 window.__portraitTalk=portraitTalk;window.__portraits=()=>ashRefs.portraits;
+window.__portraitStop=()=>{if(portraitTalk.audio){try{portraitTalk.audio.pause()}catch(e){}portraitTalk.audio=null}
+ if(portraitTalk.cur){portraitTalk.cur=null;portraitBubble.style.display='none';portraitTalk.next=performance.now()+12000}};
 function updatePortraitTalk(now){
  if(!ashRefs.portraits||!ashRefs.portraits.length)return;
  if(portraitTalk.cur){
-  if(now>portraitTalk.until){portraitTalk.cur=null;portraitBubble.style.display='none';
+  if(now>portraitTalk.until){portraitTalk.cur=null;portraitTalk.audio=null;portraitBubble.style.display='none';
    portraitTalk.next=now+14000+Math.random()*9000;return}
   const v=portraitTalk.cur.pos.clone();v.y+=.38;camera.updateMatrixWorld();v.project(camera);
   if(v.z>1||v.x<-1.05||v.x>1.05||v.y<-1.05||v.y>1.05){portraitBubble.style.display='none';return}
   portraitBubble.style.display='block';
   portraitBubble.style.left=Math.min(innerWidth-170,Math.max(170,(v.x*.5+.5)*innerWidth))+'px';
-  portraitBubble.style.top=Math.max(86,(-v.y*.5+.5)*innerHeight)+'px';return}
- /* walk within ~2.8m of a portrait and it speaks up on its own */
- let nearP=null,nearD=2.8;
- for(const q of ashRefs.portraits){const d=Math.hypot(catState.pos.x-q.pos.x,catState.pos.z-q.pos.z);
-  if(d<nearD&&now>(q.coolUntil||0)){nearD=d;nearP=q}}
+  /* keep bubble in upper area, never over Ash bottom subtitle bar */
+  portraitBubble.style.top=Math.min(innerHeight-190,Math.max(118,(-v.y*.5+.5)*innerHeight))+'px';return}
+ let nearP=null,nearD=2.8,nearI=-1;
+ ashRefs.portraits.forEach((q,i)=>{const d=Math.hypot(catState.pos.x-q.pos.x,catState.pos.z-q.pos.z);
+  if(d<nearD&&now>(q.coolUntil||0)){nearD=d;nearP=q;nearI=i}});
  if(!nearP&&now<portraitTalk.next)return;
  if(now<subtitleHoldUntil){if(!nearP)portraitTalk.next=now+4000;return}
- const P=nearP||ashRefs.portraits[portraitTalk.pi%ashRefs.portraits.length];
+ const idx=nearP?nearI:(portraitTalk.pi%ashRefs.portraits.length);
+ const P=ashRefs.portraits[idx],V=PORTRAIT_VOICE[idx];
  P.coolUntil=now+26000;
- P.li=P.li||0;const line=P.lines[P.li%P.lines.length];P.li++;portraitTalk.pi++;
- portraitTalk.cur=P;portraitTalk.until=now+6500;
+ P.li=P.li||0;const li=P.li%V.lines.length,line=V.lines[li];P.li++;portraitTalk.pi++;
+ portraitTalk.cur=P;portraitTalk.voiceLine={key:V.key,idx:li+1,en:line[0],near:!!nearP};
+ portraitTalk.until=now+6500;
  portraitBubble.querySelector('.who').textContent=P.zh+' · '+P.title;
  portraitBubble.querySelector('.en').textContent=line[0];
  portraitBubble.querySelector('.zh').textContent=line[1];
- portraitBubble.style.display='block'}
+ portraitBubble.style.left='50%';portraitBubble.style.top='118px';
+ portraitBubble.style.display='block';
+ if(nearP&&bgm.started){
+  const file='portraits/'+V.key+'-'+String(li+1).padStart(2,'0')+'.mp3';
+  try{const a=new Audio('assets-opt/audio/'+file);portraitTalk.audio=a;bgm.duck=.35;
+   a.addEventListener('loadedmetadata',()=>{if(isFinite(a.duration)&&portraitTalk.audio===a)portraitTalk.until=performance.now()+(a.duration+2)*1000});
+   a.addEventListener('ended',()=>{if(portraitTalk.audio===a){portraitTalk.until=performance.now()+2000;bgm.duck=1}});
+   a.play().catch(()=>{bgm.duck=1});
+  }catch(e){bgm.duck=1}}
+}
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
