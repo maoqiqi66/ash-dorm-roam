@@ -1200,20 +1200,37 @@ async function buildHeroes(){
   const run=mesh(new THREE.PlaneGeometry(1.35,2.7),
    new THREE.MeshStandardMaterial({map:rugImg,roughness:.97,color:0x8a7460}),p.x,.014,p.z);
   run.rotation.set(-Math.PI/2,0,a*D);run.castShadow=false;scene.add(run)}
- /* magic flying homework: papers orbiting the stove on fixed tracks */
- {const paperDefs=[
-   ['Georgia','italic bold','Transfiguration','teapot → tortoise'],
-   ['"Times New Roman"','bold','Charms','Wingardium Leviosa'],
-   ['"Courier New"','bold','Potions','2 drops, stir twice'],
-   ['"Palatino Linotype",Palatino','italic','Astronomy','Mars, 9 pm'],
-   ['Garamond','bold italic','Herbology','water the mandrake'],
-   ['"Brush Script MT",cursive','','Dear Ash,','meet at the lake']];
-  const paperMats=paperDefs.map(([fam,style,title,line])=>{
-   const tx=tex(256,340,(g,w,h)=>{g.fillStyle='#efe3c4';g.fillRect(0,0,w,h);grain(g,w,h,700,.07);
-    g.fillStyle='#4a2c14';g.textAlign='center';g.font=`${style} 30px ${fam}`;
-    g.fillText(title,w/2,90);g.font=`${style} 24px ${fam}`;g.fillText(line,w/2,160);
-    g.strokeStyle='rgba(140,36,56,.6)';g.lineWidth=2;g.beginPath();g.moveTo(34,112);g.lineTo(w-34,112);g.stroke();
-    g.fillStyle='rgba(140,36,56,.85)';g.font=`italic 20px ${fam}`;g.fillText('— A. I. —',w/2,h-40)});
+ /* magic flying homework: papers orbiting the stove on fixed tracks.
+    Main handwriting 2/3/8 mixed (Kalam/Shadows Into Light/Homemade Apple);
+    margin comments: Abu Great Vibes emerald, Max M1 Architects Daughter red,
+    Lepsus L3 Dancing Script deep ink-blue. Fonts subset woff2, loaded locally. */
+ {const fontDefs=[['PaperKalam','kalam'],['PaperShadows','shadows'],['PaperHomemade','homemade'],
+   ['PaperArchitects','architects'],['PaperDancing','dancing'],['PaperGreatVibes','greatvibes']];
+  try{await Promise.race([Promise.all(fontDefs.map(async([fam,file])=>{
+    const f=new FontFace(fam,`url(assets-opt/fonts/${file}.woff2)`);await f.load();document.fonts.add(f)})),
+   new Promise(r=>setTimeout(r,4000))])}catch(e){console.warn('paper fonts',e)}
+  const abu={fam:'PaperGreatVibes',ink:'#0f5c46',size:58};
+  const max={fam:'PaperArchitects',ink:'#b22222',size:46};
+  const lepsus={fam:'PaperDancing',ink:'#203460',size:58};
+  const paperDefs=[
+   ['PaperKalam',54,'Transfiguration',['teapot to','tortoise'],abu,'Elegant. Almost. — A'],
+   ['PaperShadows',66,'Potions',['2 drops,','stir twice'],lepsus,'Well done, Ash. — L'],
+   ['PaperHomemade',42,'Quidditch!',['beat the','Bludger back'],max,'BRILLIANT! AGAIN! — M'],
+   ['PaperKalam',54,'Chocolate Frog',['got Dumbledore','again!'],max,'HA! AGAIN! — M'],
+   ['PaperShadows',66,'Dear Mother,',['I am well','at school'],abu,'Lovely. Nearly. — A'],
+   ['PaperHomemade',42,'Trace notes',['someone','was here...'],lepsus,'Careful, Ash. — L']];
+  const fit=(g,text,fam,size,maxW)=>{let z=size;g.font=`${z}px ${fam},cursive`;
+   while(g.measureText(text).width>maxW&&z>18){z-=2;g.font=`${z}px ${fam},cursive`}return z};
+  const paperMats=paperDefs.map(([fam,size,title,lines,who,comment])=>{
+   const tx=tex(512,680,(g,w,h)=>{g.fillStyle='#efe3c4';g.fillRect(0,0,w,h);grain(g,w,h,1400,.07);
+    g.strokeStyle='rgba(160,120,70,.35)';g.lineWidth=3;g.strokeRect(14,14,w-28,h-28);
+    g.fillStyle='#4a2c14';g.textAlign='center';
+    fit(g,title,fam,size,w-70);g.fillText(title,w/2,118);
+    g.strokeStyle='rgba(140,36,56,.55)';g.lineWidth=3;g.beginPath();g.moveTo(64,150);g.lineTo(w-64,150);g.stroke();
+    lines.forEach((line,i)=>{fit(g,line,fam,size-6,w-80);g.fillText(line,w/2,258+i*92)});
+    /* margin comment, slightly slanted like scribbled in afterwards */
+    g.save();g.translate(w/2,h-92);g.rotate(-.055);g.fillStyle=who.ink;
+    fit(g,comment,who.fam,who.size,w-56);g.fillText(comment,0,0);g.restore()});
    return new THREE.MeshStandardMaterial({map:tx,roughness:.9,side:THREE.DoubleSide})});
   for(let i=0;i<6;i++){
    const geo=new THREE.PlaneGeometry(.20,.27,8,1);
