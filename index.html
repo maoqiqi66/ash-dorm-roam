@@ -73,7 +73,20 @@ let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/214748364
 const polar=(a,r,y=0)=>new THREE.Vector3(r*Math.sin(a*D),y,-r*Math.cos(a*D));
 
 const TL=new THREE.TextureLoader();
-function pbrTex(file,rx=1,ry=1,srgb=true){const t=TL.load('assets-opt/tex/'+file);
+/* placeholder-first texture: unloaded THREE textures render BLACK (portraits/
+   floor/rug went black on slow networks until the jpg arrived). Start from a
+   warm solid canvas in the texture's own colour family, swap the real image
+   in on load. Final look unchanged. */
+function warmTex(url,color){const c=document.createElement('canvas');c.width=c.height=4;
+ const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,4,4);
+ const t=new THREE.CanvasTexture(c);
+ const img=new Image();img.onload=()=>{t.image=img;t.needsUpdate=true};img.src=url;return t}
+const TEX_PLACE={stone:'#8a7660',floor:'#6b4a30',velvet:'#7a2436',leather:'#8a5f3d',
+ slate:'#8d857c',metal:'#6a625a',rug:'#6e1f30',tapestry:'#671a2c',portrait:'#54402e'};
+function pbrTex(file,rx=1,ry=1,srgb=true){
+ const color=file.includes('-nor')?'#8080ff':file.includes('-rough')?'#b0b0b0':
+  (TEX_PLACE[file.split('-')[0].split('.')[0]]||'#7a6248');
+ const t=warmTex('assets-opt/tex/'+file,color);
  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;
  if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t}
 const stoneDiff=pbrTex('stone-diff.jpg',2.3,0.85),stoneNor=pbrTex('stone-nor.jpg',2.3,0.85,false),stoneRough=pbrTex('stone-rough.jpg',2.3,0.85,false);
@@ -301,7 +314,7 @@ function glowSprite(x,y,z,s,op=.55){const m=new THREE.Sprite(new THREE.SpriteMat
 /* ---------- backdrop paintings outside windows ---------- */
 const backdropMats={};
 for(const[name,file]of[['dawn','backdrop-dawn.jpg'],['dusk','backdrop-dusk.jpg'],['night','backdrop-night.jpg']]){
- const t=new THREE.TextureLoader().load('assets-opt/'+file);t.colorSpace=THREE.SRGBColorSpace;
+ const t=warmTex('assets-opt/'+file,name==='night'?'#2a3550':name==='dusk'?'#8a5a44':'#a8b4c0');t.colorSpace=THREE.SRGBColorSpace;
  /* mirrored tiling: period ~45.8deg so all three windows (-42/0/+42) face the castle+lake centre of the painting at equal brightness */
  /* per-window curved backdrop segment (1223window fix): old r34 cylinder + repeat.y.68
     magnified the painting's bright lake/sun band into a flat cream plane filling the
@@ -713,7 +726,7 @@ ashRefs.portraits=[];
 
 let portraitIdx=0;
 for(const P of PORTRAITS){portraitIdx++;
- const oilTex=new THREE.TextureLoader().load('assets-opt/portrait-'+portraitIdx+'.jpg');oilTex.colorSpace=THREE.SRGBColorSpace;
+ const oilTex=warmTex('assets-opt/portrait-'+portraitIdx+'.jpg','#4a3428');oilTex.colorSpace=THREE.SRGBColorSpace;
  const sc=P.sc,g=new THREE.Group();
  g.add(box(.82*sc,1.06*sc,.07,M.gold,0,0,0));
  g.add(box(.70*sc,.94*sc,.03,M.woodDeep,0,0,.03));
@@ -882,7 +895,7 @@ async function buildHeroes(){
    const o=prep(loaded[name].clone(true),tint||{});
    o.position.set(x,y,z);o.rotation.y=ry;o.scale.setScalar(s);scene.add(o);
    if(['bed','stove','chest','suitcase','table','bench','cabinet','armchair',
-       'coffee-table','rocking-chair','sofa','plant','gothic-chair','broom',
+       'coffee-table','rocking-chair','sofa','plant','gothic-chair','broom','candleholders',
        'chandelier'].includes(name))occRegister(o,name);
    const dm=DIMS[name];
    if(dm&&y<.1){
@@ -965,7 +978,7 @@ async function buildHeroes(){
     const leg=box(.055,.52,.028,M.woodDeep,0,-.10,-.15);leg.rotation.x=.58;frame.add(leg);
     const foot=box(.30,.03,.05,M.woodDeep,0,-.255,-.27);frame.add(foot);
     const hinge=cyl(.018,.018,.30,M.brass,0,.20,-.045,10);hinge.rotation.z=Math.PI/2;frame.add(hinge);
-    const posterTex=new THREE.TextureLoader().load('assets-opt/photo.jpg');
+    const posterTex=warmTex('assets-opt/photo.jpg','#6a4a34');
     posterTex.colorSpace=THREE.SRGBColorSpace;
     const picMat=new THREE.MeshBasicMaterial({map:posterTex,toneMapped:false});
     const pic=new THREE.Mesh(new THREE.PlaneGeometry(.57,.42),picMat);pic.position.z=.038;frame.add(pic);
