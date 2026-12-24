@@ -102,10 +102,14 @@ const TL=new THREE.TextureLoader();
    floor/rug went black on slow networks until the jpg arrived). Start from a
    warm solid canvas in the texture's own colour family, swap the real image
    in on load. Final look unchanged. */
+window.__texPending=[];window.__texDone=0;
 function warmTex(url,color){const c=document.createElement('canvas');c.width=c.height=4;
  const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,4,4);
  const t=new THREE.CanvasTexture(c);
- const img=new Image();img.onload=()=>{t.image=img;t.needsUpdate=true};img.src=url;return t}
+ const img=new Image();
+ window.__texPending.push(new Promise(r=>{img.onload=()=>{t.image=img;t.needsUpdate=true;window.__texDone++;r()};
+  img.onerror=()=>{window.__texDone++;r()}}));
+ img.src=url;return t}
 const TEX_PLACE={stone:'#8a7660',floor:'#6b4a30',velvet:'#7a2436',leather:'#8a5f3d',
  slate:'#8d857c',metal:'#6a625a',rug:'#6e1f30',tapestry:'#671a2c',portrait:'#54402e'};
 function pbrTex(file,rx=1,ry=1,srgb=true){
@@ -1471,6 +1475,12 @@ async function buildHeroes(){
  await Promise.all(lazy.map(async n=>{try{loaded[n]=await loadGLB(n+'.glb')}catch(e){console.warn(n,e)}
   setProgress(essential.length+2+(++lazyDone),totalAll,'小摆件正在摆好…')}));
  placeAllAgain(loaded);
+ const texTotal=window.__texPending.length;
+ const texTick=setInterval(()=>{loadMsg.textContent='画像和地毯正在贴好…';
+  loadPct.textContent='贴图 '+window.__texDone+'/'+texTotal},250);
+ await Promise.race([Promise.all(window.__texPending),
+  new Promise(r=>setTimeout(r,30000))]); /* hung texture: placeholder, don't lock door */
+ clearInterval(texTick);
  setProgress(totalAll,totalAll,'寝室开门啦');
  window.__stage='assets-done';
  await loadDialogueDone;
