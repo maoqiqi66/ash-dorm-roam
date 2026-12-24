@@ -16,7 +16,24 @@
 #joy{left:22px;bottom:calc(28px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;border:1px solid rgba(216,178,106,.55);background:radial-gradient(circle,rgba(140,36,56,.20),rgba(30,12,14,.42));backdrop-filter:blur(4px);touch-action:none}
 #stick{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c65a6d,#70182b 70%);border:1px solid rgba(255,225,170,.75);box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #jump{right:24px;bottom:calc(38px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;border:1px solid rgba(255,225,170,.7);background:radial-gradient(circle at 35% 30%,#a52c42,#571222 72%);color:#fff0d2;font:inherit;font-size:17px;box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer}
-#loading{left:50%;top:50%;transform:translate(-50%,-50%);padding:20px 26px;border-radius:16px;background:rgba(40,14,20,.88);border:1px solid rgba(216,178,106,.6);font-size:15px;letter-spacing:.08em;text-align:center;width:min(340px,84vw)}#loadbar{height:8px;border-radius:99px;background:rgba(255,240,210,.15);margin:14px 0 8px;overflow:hidden}#loadfill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#8c2438,#d8b26a);transition:width .3s}#loadpct{font-size:13px;color:#e6cfa4}#loadbtns{display:none;gap:10px;justify-content:center;margin-top:14px}#loadbtns button{border:1px solid rgba(216,178,106,.7);border-radius:999px;padding:9px 18px;background:linear-gradient(135deg,#8c2438,#5d1424);color:#fff3d6;font:inherit;font-size:14px;cursor:pointer}#lazytoast{left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(40,14,20,.75);border:1px solid rgba(216,178,106,.45);font-size:12px;display:none}
+@font-face{font-family:PaperKalam;src:url(assets-opt/fonts/kalam.woff2) format('woff2');font-display:swap}
+@font-face{font-family:PaperDancing;src:url(assets-opt/fonts/dancing.woff2) format('woff2');font-display:swap}
+@font-face{font-family:PaperArchitects;src:url(assets-opt/fonts/architects.woff2) format('woff2');font-display:swap}
+@font-face{font-family:PaperGreatVibes;src:url(assets-opt/fonts/greatvibes.woff2) format('woff2');font-display:swap}
+@font-face{font-family:PaperShadows;src:url(assets-opt/fonts/shadows.woff2) format('woff2');font-display:swap}
+#loading{inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;background:radial-gradient(ellipse at 50% 38%,#5d2430 0%,#38141e 52%,#1d0a10 100%);font-size:15px;letter-spacing:.08em;text-align:center}
+#loadtitle{font-size:13px;letter-spacing:.34em;color:#d8b26a;margin-bottom:6px}
+#loaddialogue{min-height:238px;width:min(560px,92vw);display:flex;flex-direction:column;justify-content:center;gap:14px;margin:10px 0 18px}
+.loadline{opacity:0;transition:opacity .35s}
+.loadline.show{opacity:1}
+.loadline .who{font-size:11px;letter-spacing:.22em;opacity:.85;margin-bottom:2px;font-family:"PingFang SC","Microsoft YaHei",serif}
+.loadline .en{line-height:1.25;min-height:1.25em}
+.loadline .zh{font-size:13px;color:#e6cfa4;margin-top:3px;letter-spacing:.06em}
+.loadcursor{display:inline-block;font-size:.55em;width:.55em;color:#ffd98a;animation:loadblink .8s steps(1) infinite}
+@keyframes loadblink{50%{opacity:0}}
+#loadtap{border:1px solid rgba(255,230,163,.85);border-radius:999px;padding:13px 34px;background:linear-gradient(135deg,#a52c42,#5d1424);color:#fff3d6;font:inherit;font-size:17px;letter-spacing:.14em;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 22px rgba(255,214,120,.28)}
+#loadtap:active{transform:scale(.97)}
+#loadwrap{width:min(420px,88vw)}#loadbar{height:8px;border-radius:99px;background:rgba(255,240,210,.15);margin:14px 0 8px;overflow:hidden}#loadfill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#8c2438,#d8b26a);transition:width .3s}#loadpct{font-size:13px;color:#e6cfa4}#loadbtns{display:none;gap:10px;justify-content:center;margin-top:14px}#loadbtns button{border:1px solid rgba(216,178,106,.7);border-radius:999px;padding:9px 18px;background:linear-gradient(135deg,#8c2438,#5d1424);color:#fff3d6;font:inherit;font-size:14px;cursor:pointer}#lazytoast{left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(40,14,20,.75);border:1px solid rgba(216,178,106,.45);font-size:12px;display:none}
 #vignette{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(18,5,7,.46) 100%)}
 #grade{position:fixed;inset:0;z-index:2;pointer-events:none;mix-blend-mode:soft-light;opacity:.62;background:linear-gradient(180deg,rgba(255,214,150,.55),rgba(120,40,50,.28) 55%,rgba(30,16,40,.5)),radial-gradient(ellipse at 50% 42%,rgba(255,236,200,.5),transparent 62%)}
 #music{top:calc(58px + env(safe-area-inset-top));right:12px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(216,178,106,.55);background:rgba(35,18,12,.68);backdrop-filter:blur(6px);color:#ffe9b8;font-size:16px;cursor:pointer}
@@ -41,7 +58,7 @@
 <button id="actprompt" type="button">✦ 点我</button><div id="sneeze">阿嚏！</div><div id="portraitbubble"><div class="who"></div><div class="en"></div><div class="zh"></div></div>
 <div class="ui" id="subtitle"><div class="en">Morning! Careful, the Bludger bites.</div><div class="zh">早安！小心，游走球咬人。</div></div>
 <div class="ui" id="joy"><div id="stick"></div></div><button class="ui" id="jump">跳</button>
-<div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 床 混元3D生成 · 炉 CC BY · 猫 Evil_Katz CC BY · 骨骼动画 Vinish CC BY · 蒲绒绒 AI生成</div><div class="ui" id="loading"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/11 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div><div class="ui" id="lazytoast"></div>
+<div id="credits" style="position:fixed;right:10px;bottom:6px;font-size:10px;opacity:.55;z-index:5;color:#e8d8c0">模型 Poly Haven CC0 · 床 混元3D生成 · 炉 CC BY · 猫 Evil_Katz CC BY · 骨骼动画 Vinish CC BY · 蒲绒绒 AI生成</div><div class="ui" id="loading"><div id="loadtitle">艾希的寝室 · GRYFFINDOR DORMITORY</div><div id="loaddialogue"></div><button id="loadtap" type="button">✦ 推开寝室的门</button><div id="loadwrap"><div id="loadmsg">正在推开寝室的门…</div><div id="loadbar"><div id="loadfill"></div></div><div id="loadpct">0% · 0/29 件</div><div id="loadbtns"><button id="loadretry">重新加载</button><button id="loadskip">先逛降级版</button></div></div></div><div class="ui" id="lazytoast"></div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -784,13 +801,78 @@ for(const a of[-196,-164,164,196]){}
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 /* loading progress UI */
 const loadEl=document.getElementById('loading'),loadFill=document.getElementById('loadfill'),loadPct=document.getElementById('loadpct'),loadMsg=document.getElementById('loadmsg'),loadBtns=document.getElementById('loadbtns'),lazyToast=document.getElementById('lazytoast');
-let loadDone=0,loadTotal=18,degraded=false;
+let loadDone=0,loadTotal=29,degraded=false;
+/* A: full-screen loading dialogue. Random 1 of 10 groups each load;
+   Ash Kalam, Lepsus L3 Dancing, Max M1 Architects, Abu Great Vibes,
+   Tom Shadows. Abu/Tom voices generated at 0.85 speed (slow, unhurried).
+   Tap gate: browsers block voice autoplay without a gesture. */
+const LOAD_WHO={ash:{name:'艾希',fam:'PaperKalam',color:'#fff0d2',size:31},
+ lepsus:{name:'莱普斯',fam:'PaperDancing',color:'#a8c0ee',size:34},
+ max:{name:'马克斯',fam:'PaperArchitects',color:'#ff9a8a',size:29},
+ abu:{name:'阿布',fam:'PaperGreatVibes',color:'#7fd8b8',size:36},
+ tom:{name:'汤姆',fam:'PaperShadows',color:'#cfd4dc',size:33}};
+const LOAD_GROUPS=[
+[['ash','The door is stuck again. Brilliant.','门又卡住了，真棒。'],['lepsus','Push gently, Ash.','轻点推，艾希。']],
+[['ash','Who hid my scarf this time?','这次谁藏了我的围巾？'],['abu','An elegant mystery.','真是个优雅的谜。'],['tom','You left it with me.','你把它落在我这儿了。']],
+[['ash',"If the stairs move, I'm staying here.",'楼梯再动，我就住这儿了。'],['max','THEN WE JUMP!','那我们就跳过去！']],
+[['ash','My homework is flying. Again.','我的作业又飞起来了。'],['lepsus','Catch it before it learns.','趁它还没学会，抓住它。'],['abu','It has your handwriting.','上面可是你的字迹。']],
+[['ash','Someone ate the last chocolate frog.','有人吃了最后一只巧克力蛙。'],['max','NOT ME! ...maybe me.','不是我！……可能吧。'],['tom','I saved you another.','我给你留了另一只。']],
+[['ash','The portraits are gossiping about us.','画像们又在议论我们了。'],['lepsus','Let them.','让他们说。'],['max','TELL THEM I WAS BRILLIANT!','告诉他们我超厉害！']],
+[['ash','I swear the castle gets bigger at night.','我发誓，城堡晚上会变大。'],['abu','Or you get lost more elegantly.','或者你迷路得更优雅了。'],['tom','Stay where I can find you.','待在我能找到你的地方。'],['lepsus','She knows the way.','她认得路。']],
+[['ash','No one touch my broom. I mean it.','谁都不许碰我的扫帚，我认真的。'],['abu','Such authority.','好大的威风。'],['tom','Then keep it close.','那就把它放在身边。'],['max','TOO LATE!','太晚啦！']],
+[['ash','We are absolutely not sneaking out tonight.','今晚我们绝对不偷偷溜出去。'],['max','ABSOLUTELY NOT!','绝对不！'],['abu','Of course not.','当然不。'],['tom','We leave at nine.','九点出发。'],['lepsus','Ash...','艾希……']],
+[['ash','Fine. One adventure. Then bed.','好吧，一次冒险，然后睡觉。'],['lepsus','One.','一次。'],['max','FIVE!','五次！'],['abu','Negotiations continue.','谈判继续。'],['tom',"I'll be waiting.",'我会等你。']]];
+const loadGroupIdx=Math.floor(Math.random()*LOAD_GROUPS.length);
+window.__loadGroup=loadGroupIdx+1;
+let loadDialogueResolve;const loadDialogueDone=new Promise(r=>loadDialogueResolve=r);
+let loadDialogueStarted=false,loadDialogueAudio=null;
+async function playLoadDialogue(){
+ if(loadDialogueStarted)return;loadDialogueStarted=true;
+ document.getElementById('loadtap').style.display='none';loadBtns.style.display='none';
+ if(window.__bgm)window.__bgm.duck=.16;
+ const box=document.getElementById('loaddialogue');box.innerHTML='';
+ const lines=LOAD_GROUPS[loadGroupIdx];
+ for(let i=0;i<lines.length;i++){
+  if(degraded)break;
+  const[who,en,zh]=lines[i],W=LOAD_WHO[who];
+  const div=document.createElement('div');div.className='loadline';
+  div.innerHTML='<div class="who" style="color:'+W.color+'">'+W.name+'</div>'+
+   '<div class="en" style="font-family:'+W.fam+',cursive;color:'+W.color+';font-size:'+W.size+'px"></div>'+
+   '<div class="zh"></div>';
+  box.appendChild(div);requestAnimationFrame(()=>div.classList.add('show'));
+  const enEl=div.querySelector('.en'),zhEl=div.querySelector('.zh');
+  const a=new Audio('assets-opt/audio/loading/g'+(loadGroupIdx+1)+'-'+i+'.mp3');
+  loadDialogueAudio=a;window.__loadVoice=a;
+  let dur=en.length*62;
+  const meta=new Promise(r=>{a.addEventListener('loadedmetadata',()=>{if(isFinite(a.duration))dur=a.duration*1000;r()},{once:true});
+   a.addEventListener('error',r,{once:true});setTimeout(r,900)});
+  const ended=new Promise(r=>{a.addEventListener('ended',r,{once:true});
+   a.addEventListener('error',r,{once:true})});
+  a.play().catch(()=>{});
+  await meta;
+  const t0=performance.now();
+  await new Promise(r=>{const tick=()=>{if(degraded)return r();
+    const k=Math.min(1,(performance.now()-t0)/Math.max(420,dur-160));
+    const n=Math.floor(k*en.length);
+    enEl.innerHTML='';
+    enEl.appendChild(document.createTextNode(en.slice(0,n)));
+    if(k<1){const c=document.createElement('span');c.className='loadcursor';c.textContent='▌';enEl.appendChild(c)}
+    if(k>=1){zhEl.textContent=zh;return r()}
+    requestAnimationFrame(tick)};tick()});
+  zhEl.textContent=zh;
+  await Promise.race([ended,new Promise(r=>setTimeout(r,dur+900))]);
+  await new Promise(r=>setTimeout(r,260));
+ }
+ if(window.__bgm)window.__bgm.duck=1;
+ loadDialogueResolve()}
+document.getElementById('loadtap').addEventListener('click',playLoadDialogue);
+if(new URLSearchParams(location.search).has('shot'))setTimeout(()=>{loadDialogueStarted=true;loadDialogueResolve()},50);
 function setProgress(done,total,msg){loadDone=done;loadTotal=total;const pct=total?Math.round(done/total*100):0;
  loadFill.style.width=pct+'%';loadPct.textContent=pct+'% · '+done+'/'+total+' 件';if(msg)loadMsg.textContent=msg}
-setTimeout(()=>{if(!window.__ready){loadBtns.style.display='flex';
+setTimeout(()=>{if(!window.__ready&&window.__stage!=='assets-done'&&!loadDialogueStarted){loadBtns.style.display='flex';
  loadMsg.textContent='加载有点慢，网络可能不稳'}},15000);
 document.getElementById('loadretry').addEventListener('click',()=>location.reload());
-document.getElementById('loadskip').addEventListener('click',()=>{degraded=true;window.__ready=true;
+document.getElementById('loadskip').addEventListener('click',()=>{degraded=true;window.__ready=true;if(loadDialogueAudio)loadDialogueAudio.pause();loadDialogueResolve();
  loadEl.style.display='none';lazyToast.textContent='降级版先逛，家具还在后台加载…';lazyToast.style.display='block'})
 const loadGLB=f=>new Promise((res,rej)=>loader.load('assets-opt/'+f,g=>res(g.scene),undefined,rej));
 const loadGLTF=f=>new Promise((res,rej)=>loader.load('assets-opt/'+f,res,undefined,rej));
@@ -879,9 +961,9 @@ async function buildHeroes(){
  const lazy=['cabinet','bookshelf','armchair','coffee-table','rocking-chair','books','sofa','chandelier','picture-frame','mirror','lion-head','clock','basket','candleholders','plant','gothic-chair','puff-custard','puff-rose'];
  const loaded={};
  window.__stage='loading-models';
- let doneCount=0;setProgress(0,essential.length+2,'正在推开寝室的门…');
+ let doneCount=0;const totalAll=essential.length+2+lazy.length;setProgress(0,totalAll,'正在推开寝室的门…');
  await Promise.all(essential.map(async n=>{try{loaded[n]=await loadGLB(n+'.glb')}catch(e){console.warn(n,e)}
-  setProgress(++doneCount,essential.length+2)}));
+  setProgress(++doneCount,totalAll)}));
  function placeAllAgain(loaded){
  const DIMS={bed:[1.62,2.12,2.09,.73],stove:[0.89,3.67,1.08,0],nightstand:[.57,.70,.42,.74],
   chest:[.96,.62,.52,.60],suitcase:[1.61,.57,.88,.36],table:[1.80,.55,.66,.56],bench:[1.16,.89,.50,.54],
@@ -1341,7 +1423,7 @@ async function buildHeroes(){
      sp:(.30+(i%3)*.07)*(i%2?1:-1),ph:i*1.07,roll:.7+i*.23});}}
  /* cat: rigged black cat */
  window.__stage='loading-cat';
- setProgress(essential.length+1,essential.length+2,'小黑猫正在进门…');
+ setProgress(essential.length+1,totalAll,'小黑猫正在进门…');
  const catG=await loadGLTF('cat.glb');
  window.__stage='cat-loaded';
  cat=prep(catG.scene);
@@ -1356,16 +1438,18 @@ async function buildHeroes(){
  }
  const idle=Object.keys(catActions).find(k=>k.includes('idle'));
  if(idle){catCur=catActions[idle];catCur.play()}
- setProgress(essential.length+2,essential.length+2,'寝室开门啦');
+ setProgress(essential.length+2,totalAll,'小摆件正在摆好…');
+ /* A: everything (incl. lazy decor) loads before entering */
+ placingPhase=1;
+ let lazyDone=0;
+ await Promise.all(lazy.map(async n=>{try{loaded[n]=await loadGLB(n+'.glb')}catch(e){console.warn(n,e)}
+  setProgress(essential.length+2+(++lazyDone),totalAll,'小摆件正在摆好…')}));
+ placeAllAgain(loaded);
+ setProgress(totalAll,totalAll,'寝室开门啦');
+ window.__stage='assets-done';
+ await loadDialogueDone;
  window.__stage='done';window.__ready=true;
  loadEl.style.display='none';
- /* lazy decor in background */
- placingPhase=1;
- let lazyDone=0;lazyToast.textContent='小摆件加载中 0/'+lazy.length;lazyToast.style.display='block';
- await Promise.all(lazy.map(async n=>{try{loaded[n]=await loadGLB(n+'.glb')}catch(e){console.warn(n,e)}
-  lazyToast.textContent='小摆件加载中 '+(++lazyDone)+'/'+lazy.length}));
- placeAllAgain(loaded);
- lazyToast.textContent='全部加载完成';setTimeout(()=>lazyToast.style.display='none',2200);
 }
 /* ---------- cat state & controls ---------- */
 const catState={pos:new THREE.Vector3(1.45,0,1.75),velY:0,heading:3.6,ground:0,air:false,guide:null,walkPhase:0,speed:0};
