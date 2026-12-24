@@ -370,7 +370,7 @@ for(const a of WIN){
  const g=new THREE.Group();g.position.copy(polar(a,R-.30,0));g.rotation.y=-a*D;scene.add(g); /* local +z inward: polar(a) needs rotation.y=-a, +a turned side windows 84deg edge-on = narrow vertical slit */
  /* local +z = into the room, -z = outside */
  {const outer=new THREE.Shape();outer.moveTo(-1.74,.70);outer.lineTo(1.74,.70);outer.lineTo(1.74,3.62);outer.lineTo(-1.74,3.62);outer.closePath();
-  outer.holes.push(archShape(1.92,.94,2.32));
+  outer.holes.push(archShape(1.92,.98,2.32));
   const filler=new THREE.Mesh(new THREE.ShapeGeometry(outer,24),
    new THREE.MeshStandardMaterial({map:stoneDiff,normalMap:stoneNor,roughness:1,color:0x7d6c56}));
   filler.position.z=-.12;filler.receiveShadow=true;g.add(filler)}
@@ -379,7 +379,7 @@ for(const a of WIN){
   rev.rotation.y=-sx*.17;g.add(rev);
   const jamb=box(.16,2.62,.62,M.woodDark,sx*1.14,2.16,-.18);
   jamb.rotation.y=-sx*.16;g.add(jamb)}
- const glass=new THREE.Mesh(new THREE.ShapeGeometry(archShape(1.92,.94,2.32),24),
+ const glass=new THREE.Mesh(new THREE.ShapeGeometry(archShape(1.92,.98,2.32),24),
   new THREE.MeshStandardMaterial({color:0xfff0d0,transparent:true,opacity:.05,roughness:.1,metalness:.1,side:THREE.DoubleSide}));
  glass.position.z=-.20;g.add(glass);
  const arch=mesh(new THREE.TorusGeometry(.99,.07,10,36,Math.PI),M.woodDark,0,2.32,.03);g.add(arch);
@@ -395,10 +395,11 @@ for(const a of WIN){
   corbel.rotation.x=-.72;g.add(corbel);
   g.add(box(.15,.07,.16,M.wood,sx*.72,.815,.20))}
  /* diamond lattice sits in the opening, ends hidden behind filler */
- g.add(box(.05,2.3,.05,M.iron,0,2.05,-.16));
+ g.add(box(.05,2.05,.05,M.iron,0,2.10,-.16));
  g.add(box(1.92,.05,.05,M.iron,0,1.66,-.16));
+ g.add(box(1.98,.09,.09,M.woodDark,0,1.0,-.13)); /* bottom rail: lattice ends stop here, never pierce the sill board */
  for(let i=-2;i<=2;i++){for(const sd of[-1,1]){
-  const bar=box(.015,2.35,.015,M.iron,i*.42,2.02,-.16);bar.rotation.z=sd*.60;g.add(bar)}}
+  const bar=box(.015,1.85,.015,M.iron,i*.42,2.14,-.16);bar.rotation.z=sd*.60;g.add(bar)}}
  /* curtains tied back, inside the room */
  for(const sx of[-1,1]){
   const cur=mesh(new THREE.PlaneGeometry(.46,2.42,18,20),M.wine,sx*1.20,2.14,.30);
@@ -817,7 +818,7 @@ async function buildHeroes(){
   setProgress(++doneCount,essential.length+2)}));
  function placeAllAgain(loaded){
  const DIMS={bed:[1.62,2.12,2.09,.73],stove:[0.89,3.67,1.08,0],nightstand:[.57,.70,.42,.74],
-  chest:[.96,.62,.52,.60],suitcase:[1.61,.57,.24,.36],table:[1.80,.55,.66,.56],bench:[1.16,.89,.50,.54],
+  chest:[.96,.62,.52,.60],suitcase:[1.61,.57,.88,.36],table:[1.80,.55,.66,.56],bench:[1.16,.89,.50,.54],
   cabinet:[1.72,2.36,1.13,0],bookshelf:[1.37,2.06,.58,0],armchair:[.85,1.07,.77,.47],
   'coffee-table':[1.54,.52,.97,.50],'rocking-chair':[.71,.99,.83,.47],sofa:[1.57,.80,.66,.47],
   plant:[.59,1.35,.63,0],'gothic-chair':[.69,2.27,.66,.48],basket:[.38,.12,.29,.16],broom:[.49,1.45,.11,0]};
@@ -865,8 +866,8 @@ async function buildHeroes(){
   if(def.kind==='nora'&&bed&&placingPhase===0){ashRefs.noraBed=bed;ashRefs.noraCenter=c.clone();
    ashRefs.noraCanopyMats=[];bed.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];
     for(const m of ms)if(m.name&&m.name.startsWith('canopy'))ashRefs.noraCanopyMats.push(m)}})}
-  if(placingPhase===0){const top=box(1.42,.05,1.88,M.wineDark,c.x,2.155,c.z);top.rotation.y=-def.a*D;scene.add(top);
-   const trim=box(1.50,.035,1.96,M.woodDeep,c.x,2.12,c.z);trim.rotation.y=-def.a*D;scene.add(trim)}
+  if(placingPhase===0){const top=box(1.46,.09,1.92,M.wineDark,c.x,2.10,c.z);top.rotation.y=-def.a*D;scene.add(top);
+   const trim=box(1.54,.05,2.0,M.woodDeep,c.x,2.045,c.z);trim.rotation.y=-def.a*D;scene.add(trim)}
   const ux=Math.sin(def.a*D),uz=-Math.cos(def.a*D);
   (placingPhase===0&&bedZones.push({cx:c.x,cz:c.z,ux,uz,hw:.8,hl:1.15,top:.73}));
   (placingPhase===0&&obstacles.push({x:c.x,z:c.z,r:1.3}));
@@ -1200,14 +1201,26 @@ async function buildHeroes(){
    new THREE.MeshStandardMaterial({map:rugImg,roughness:.97,color:0x8a7460}),p.x,.014,p.z);
   run.rotation.set(-Math.PI/2,0,a*D);run.castShadow=false;scene.add(run)}
  /* magic flying homework: papers orbiting the stove on fixed tracks */
- {const hwMat=new THREE.MeshStandardMaterial({map:homeworkTex,roughness:.9,side:THREE.DoubleSide});
-  const cardMat2=new THREE.MeshStandardMaterial({map:cardTex,roughness:.9,side:THREE.DoubleSide});
+ {const paperDefs=[
+   ['Georgia','italic bold','Transfiguration','teapot → tortoise'],
+   ['"Times New Roman"','bold','Charms','Wingardium Leviosa'],
+   ['"Courier New"','bold','Potions','2 drops, stir twice'],
+   ['"Palatino Linotype",Palatino','italic','Astronomy','Mars, 9 pm'],
+   ['Garamond','bold italic','Herbology','water the mandrake'],
+   ['"Brush Script MT",cursive','','Dear Ash,','meet at the lake']];
+  const paperMats=paperDefs.map(([fam,style,title,line])=>{
+   const tx=tex(256,340,(g,w,h)=>{g.fillStyle='#efe3c4';g.fillRect(0,0,w,h);grain(g,w,h,700,.07);
+    g.fillStyle='#4a2c14';g.textAlign='center';g.font=`${style} 30px ${fam}`;
+    g.fillText(title,w/2,90);g.font=`${style} 24px ${fam}`;g.fillText(line,w/2,160);
+    g.strokeStyle='rgba(140,36,56,.6)';g.lineWidth=2;g.beginPath();g.moveTo(34,112);g.lineTo(w-34,112);g.stroke();
+    g.fillStyle='rgba(140,36,56,.85)';g.font=`italic 20px ${fam}`;g.fillText('— A. I. —',w/2,h-40)});
+   return new THREE.MeshStandardMaterial({map:tx,roughness:.9,side:THREE.DoubleSide})});
   for(let i=0;i<6;i++){
    const geo=new THREE.PlaneGeometry(.20,.27,8,1);
    const pos=geo.attributes.position;
    for(let j=0;j<pos.count;j++)pos.setZ(j,Math.sin(pos.getX(j)/.20*Math.PI)*.03);
    geo.computeVertexNormals();
-   const paper=new THREE.Mesh(geo,i%2?hwMat:cardMat2);
+   const paper=new THREE.Mesh(geo,paperMats[i]);
    paper.castShadow=true;scene.add(paper);
    anim.papers.push({m:paper,r:1.95+i*.18,h:2.0+(i%3)*.38,
      sp:(.30+(i%3)*.07)*(i%2?1:-1),ph:i*1.07,roll:.7+i*.23});}}
@@ -1273,17 +1286,20 @@ function groundAt(p){
   if(Math.abs(q.lx)<pl.hx&&Math.abs(q.lz)<pl.hz)g=Math.max(g,pl.top)}
  return g}
 function collidePlatforms(p){
- const CR=.17;
+ const CR=.17;let best=null,bd=1e9;
  for(const pl of platforms){
   if(p.y>=pl.top-.22)continue;
   const q=platLocal(pl,p);
   const ox=pl.hx+CR-Math.abs(q.lx),oz=pl.hz+CR-Math.abs(q.lz);
   if(ox<=0||oz<=0)continue;
-  let lx=q.lx,lz=q.lz;
-  if(ox<oz)lx=(q.lx>=0?1:-1)*(pl.hx+CR);
-  else lz=(q.lz>=0?1:-1)*(pl.hz+CR);
-  const c=Math.cos(pl.ry),sn=Math.sin(pl.ry);
-  p.x=pl.x+lx*c+lz*sn;p.z=pl.z-lx*sn+lz*c}}
+  const d=Math.min(ox,oz);
+  if(d<bd){bd=d;best={pl,q,ox,oz}}}
+ if(!best)return;
+ const{pl,q,ox,oz}=best;let lx=q.lx,lz=q.lz;
+ if(ox<oz)lx=(q.lx>=0?1:-1)*(pl.hx+CR);
+ else lz=(q.lz>=0?1:-1)*(pl.hz+CR);
+ const c=Math.cos(pl.ry),sn=Math.sin(pl.ry);
+ p.x=pl.x+lx*c+lz*sn;p.z=pl.z-lx*sn+lz*c}
 function jump(){
  if(!cat||catState.air||catState.guide)return;
  const p=catState.pos;
@@ -1535,7 +1551,7 @@ function updateInteract(dt,t){
  if(interact.phase===1){
   if(id==='wand'){jumpTo(new THREE.Vector3(0,1.0,-6.15))}
   if(id==='bat'){interact.phase=2;return}
-  if(id==='suitcase'){const sp=ashRefs.suitcase.position;jumpTo(new THREE.Vector3(sp.x,.46,sp.z))}
+  if(id==='suitcase'){const sp=ashRefs.suitcase.position;jumpTo(new THREE.Vector3(sp.x,.42,sp.z))}
   if(id==='broom'){const bp=ashRefs.broomBase.pos;jumpTo(new THREE.Vector3(bp.x-1.0,.95,bp.z))}
   if(['puff','pillow','nora','stove','lamp','curtain'].includes(id)){interact.phase=2;return} /* no pointless cat hop */
   interact.phase=1.5;return;
@@ -1559,10 +1575,13 @@ function updateInteract(dt,t){
  }
  if(id==='broom'&&ashRefs.broom){
   const b=ashRefs.broomBase;
-  ashRefs.broom.position.y=b.pos.y+.52+Math.sin(t*2.2)*.07;
-  ashRefs.broom.rotation.z=Math.sin(t*2.2)*.10;
-  ashRefs.broom.rotation.x+=((-1.12+Math.sin(t*1.7)*.05)-ashRefs.broom.rotation.x)*Math.min(1,dt*3);
-  if(interact.phase>=2)catState.pos.y=.95+Math.sin(t*2.2)*.07;
+  const bk=Math.min(1,dt*2.5);
+  ashRefs.broom.position.x+=(b.pos.x-.38-ashRefs.broom.position.x)*bk;
+  ashRefs.broom.position.z+=(b.pos.z-ashRefs.broom.position.z)*bk;
+  ashRefs.broom.position.y=b.pos.y+.52+Math.sin(t*1.6)*.03;
+  ashRefs.broom.rotation.z=Math.sin(t*1.6)*.035;
+  ashRefs.broom.rotation.x+=((-1.05+Math.sin(t*1.3)*.02)-ashRefs.broom.rotation.x)*Math.min(1,dt*2);
+  if(interact.phase>=2)catState.pos.y=.95+Math.sin(t*1.6)*.03;
  }
  const el=(now-(interact.animStart||now))/1000;
  if(id==='puff'&&ashRefs.puffs&&ashRefs.puffs.length){
@@ -1576,7 +1595,7 @@ function updateInteract(dt,t){
    const side=i?1:-1;
    if(!pf.stop){const c=ashRefs.puffBase.clone().addScaledVector(dn,Math.max(0,dir.length()-.55));
     pf.stop=c.addScaledVector(perp,side*.30);pf.stop.y=.21;
-    pf.floorSide=pf.base.clone().addScaledVector(dn,1.25).addScaledVector(perp,side*.62);pf.floorSide.y=.21}
+    pf.floorSide=pf.base.clone().addScaledVector(dn,1.55).addScaledVector(perp,side*1.0);pf.floorSide.y=.21}
    const t0=i*.3;let pos,rolling=false,faceRy=pf.baseRy;
    if(el<t0+.9){pos=seg(pf.base,pf.floorSide,Math.max(0,(el-t0)/.9),.12);rolling=el>t0;faceRy=Math.atan2(-dn.x,-dn.z)}
    else if(el<t0+2.1){pos=seg(pf.floorSide,pf.stop,(el-t0-.9)/1.2);rolling=true;faceRy=Math.atan2(-dn.x,-dn.z)}
@@ -1771,6 +1790,9 @@ function animate(){
  const move=new THREE.Vector3().addScaledVector(right,ix).addScaledVector(fwd,-iz);
  const moving=move.lengthSq()>.001&&!catState.guide&&!interact.path;
  catState.speed=THREE.MathUtils.lerp(catState.speed,moving?2.15:0,1-Math.exp(-dt*8));
+ if((ix||iz)&&interact.active==='suitcase'&&interact.phase>=2&&ashRefs.suitcase){
+  const sp2=ashRefs.suitcase.position;restoreInteract();
+  catState.guide={from:catState.pos.clone(),to:new THREE.Vector3(sp2.x-.85,0,sp2.z+.65),t:0}}
  if(moving){move.normalize();
   catState.pos.addScaledVector(move,catState.speed*dt);
   const targetHeading=Math.atan2(move.x,move.z);
@@ -1789,6 +1811,7 @@ function animate(){
   catState.pos.y=THREE.MathUtils.lerp(g.from.y,g.to.y,e)+Math.sin(k*Math.PI)*.85;
   catState.heading=Math.atan2(g.to.x-g.from.x,g.to.z-g.from.z);
   if(k>=1){catState.guide=null;catState.ground=g.to.y}}
+ else if(interact.active&&interact.phase>=2){catState.velY=0;catState.air=false;catState.ground=catState.pos.y}
  else{
   const g=groundAt(catState.pos);
   if(catState.air||catState.pos.y>g+.02){
@@ -1840,7 +1863,7 @@ function animate(){
   backdropMats[name].opacity+=(((name===curName)?1:0)-backdropMats[name].opacity)*k;
  /* life */
  anim.flames.forEach((f,i)=>{const s=1+Math.sin(t*12+i*1.9)*.16;f.scale.set(s,1+Math.sin(t*15+i)*.22,s)});
- if(ashRefs.puffs&&interact.active!=='puff')for(const pf of ashRefs.puffs)pf.g.position.y=pf.base.y+Math.abs(Math.sin(t*2.4+pf.ph))*.018;
+ if(ashRefs.puffs&&interact.active!=='puff')for(const pf of ashRefs.puffs){pf.g.position.y=pf.base.y+Math.abs(Math.sin(t*2.4+pf.ph))*.018;pf.g.rotation.z=Math.sin(t*1.8+pf.ph)*.09;pf.inner.rotation.y=Math.sin(t*1.8+pf.ph)*.12}
  for(const pp of anim.papers){
   const a=pp.ph+t*pp.sp;
   pp.m.position.set(Math.sin(a)*pp.r,pp.h+Math.sin(t*1.3+pp.ph*2)*.16,-Math.cos(a)*pp.r);
