@@ -28,7 +28,8 @@
 @font-face{font-family:PaperShadows;src:url(assets-opt/fonts/shadows.woff2) format('woff2');font-display:block}
 #loading{inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;background:radial-gradient(ellipse at 50% 38%,#5d2430 0%,#38141e 52%,#1d0a10 100%);font-size:15px;letter-spacing:.08em;text-align:center}
 #loadtitle{font-size:13px;letter-spacing:.34em;color:#d8b26a;margin-bottom:6px}
-#loaddialogue{min-height:238px;width:min(560px,92vw);display:flex;flex-direction:column;justify-content:center;gap:14px;margin:10px 0 18px}
+#loaddialogue{display:none;min-height:238px;width:min(560px,92vw);flex-direction:column;justify-content:center;gap:14px;margin:10px 0 18px}
+#loaddialogue.on{display:flex}
 .loadline{opacity:0;transition:opacity .35s}
 .loadline.show{opacity:1}
 .loadline .who{font-size:11px;letter-spacing:.22em;opacity:.85;margin-bottom:2px;font-family:"PingFang SC","Microsoft YaHei",serif}
@@ -817,9 +818,10 @@ let loadDone=0,loadTotal=29,degraded=false;
 /* A: full-screen loading dialogue. Random 1 of 10 groups each load;
    Ash Kalam, Lepsus L3 Dancing, Max M1 Architects, Abu Great Vibes,
    Tom Shadows. Abu/Tom voices generated at 0.85 speed (slow, unhurried).
-   Dialogue text types immediately on page load (silent, fills the
-   loading wait); browsers block voice autoplay without a gesture, so
-   tapping the door replays the same group with voices synced. */
+   Dialogue shows ONLY after tapping the door button, always with
+   voice synced to the typing (owner 1224: nothing before the door,
+   no silent preview). Fonts preload silently in the background so
+   the first line is already handwriting, never a fallback flash. */
 const LOAD_WHO={ash:{name:'艾希',fam:'PaperKalam',color:'#fff0d2',size:31},
  lepsus:{name:'莱普斯',fam:'PaperDancing',color:'#a8c0ee',size:34},
  max:{name:'马克斯',fam:'PaperArchitects',color:'#ff9a8a',size:29},
@@ -840,14 +842,16 @@ let loadGroupIdx=Math.floor(Math.random()*LOAD_GROUPS.length);
 window.__loadGroup=loadGroupIdx+1;
 let loadDialogueResolve,loadDialogueDone=new Promise(r=>loadDialogueResolve=r);
 let loadDialogueStarted=false,loadDialogueAudio=null,loadDialogueGen=0;
-async function playLoadDialogue(withVoice,advance){
- if(withVoice){if(loadDialogueStarted)return;loadDialogueStarted=true;
+async function playLoadDialogue(advance){
+ {if(loadDialogueStarted)return;loadDialogueStarted=true;
   document.getElementById('loadtap').style.display='none';loadBtns.style.display='none';
   if(window.__bgm)window.__bgm.duck=.16}
  if(advance){loadGroupIdx=(loadGroupIdx+1)%LOAD_GROUPS.length;window.__loadGroup=loadGroupIdx+1}
  document.getElementById('loadagain').style.display='none';
  const gen=++loadDialogueGen;
- const box=document.getElementById('loaddialogue');box.innerHTML='';
+ const box=document.getElementById('loaddialogue');box.innerHTML='';box.classList.add('on');
+ await Promise.race([loadFontsReady,new Promise(r=>setTimeout(r,1500))]);
+ if(gen!==loadDialogueGen||degraded)return;
  const lines=LOAD_GROUPS[loadGroupIdx];
  for(let i=0;i<lines.length;i++){
   if(degraded||gen!==loadDialogueGen)return;
@@ -859,7 +863,7 @@ async function playLoadDialogue(withVoice,advance){
   box.appendChild(div);requestAnimationFrame(()=>div.classList.add('show'));
   const enEl=div.querySelector('.en'),zhEl=div.querySelector('.zh');
   let dur=Math.max(950,en.length*72),ended=null;
-  if(withVoice){
+  {
    const a=new Audio('assets-opt/audio/loading/g'+(loadGroupIdx+1)+'-'+i+'.mp3');
    loadDialogueAudio=a;window.__loadVoice=a;
    const meta=new Promise(r=>{a.addEventListener('loadedmetadata',()=>{if(isFinite(a.duration))dur=a.duration*1000;r()},{once:true});
@@ -881,27 +885,21 @@ async function playLoadDialogue(withVoice,advance){
   if(gen!==loadDialogueGen)return;
   zhEl.textContent=zh;
   if(ended)await Promise.race([ended,new Promise(r=>setTimeout(r,dur+900))]);
-  await new Promise(r=>setTimeout(r,withVoice?260:420));
+  await new Promise(r=>setTimeout(r,260));
  }
- if(!withVoice){document.getElementById('loadagain').style.display='block';return}
- /* silent preview done: text stays, door tap replays with voice, again cycles group */
+ /* voiced group done: text stays; again cycles to next group with voice */
  if(window.__bgm)window.__bgm.duck=1;
  loadDialogueResolve();
  if(window.__stage!=='assets-done'&&!degraded)document.getElementById('loadagain').style.display='block'}
-document.getElementById('loadtap').addEventListener('click',()=>playLoadDialogue(true));
+document.getElementById('loadtap').addEventListener('click',()=>playLoadDialogue(false));
 /* again is a user gesture too: next group must play WITH voice, never silent */
 document.getElementById('loadagain').addEventListener('click',()=>{
  if(loadDialogueStarted){loadDialogueStarted=false;
   loadDialogueDone=new Promise(r=>loadDialogueResolve=r)}
- playLoadDialogue(true,true)});
-/* first tap anywhere on the loading page unlocks + starts the voiced dialogue */
-loadEl.addEventListener('click',e=>{
- if(e.target.closest('#loadretry,#loadskip,#loadagain'))return;
- if(!loadDialogueStarted)playLoadDialogue(true)});
+ playLoadDialogue(true)});
 if(new URLSearchParams(location.search).has('shot'))setTimeout(()=>{loadDialogueStarted=true;loadDialogueResolve()},50);
-else{const fams=['PaperKalam','PaperDancing','PaperArchitects','PaperGreatVibes','PaperShadows'];
- Promise.race([Promise.all(fams.map(f=>document.fonts.load('30px '+f).catch(()=>{}))),
-  new Promise(r=>setTimeout(r,2500))]).then(()=>{if(!loadDialogueStarted)playLoadDialogue(false)})}
+const loadFontsReady=Promise.all(['PaperKalam','PaperDancing','PaperArchitects','PaperGreatVibes','PaperShadows']
+ .map(f=>document.fonts.load('30px '+f).catch(()=>{})));
 function setProgress(done,total,msg){loadDone=done;loadTotal=total;const pct=total?Math.round(done/total*100):0;
  loadFill.style.width=pct+'%';loadPct.textContent=pct+'% · '+done+'/'+total+' 件';if(msg)loadMsg.textContent=msg}
 setTimeout(()=>{if(!window.__ready&&window.__stage!=='assets-done'&&!loadDialogueStarted){loadBtns.style.display='flex';
