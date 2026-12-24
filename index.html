@@ -842,11 +842,25 @@ let loadGroupIdx=Math.floor(Math.random()*LOAD_GROUPS.length);
 window.__loadGroup=loadGroupIdx+1;
 let loadDialogueResolve,loadDialogueDone=new Promise(r=>loadDialogueResolve=r);
 let loadDialogueStarted=false,loadDialogueAudio=null,loadDialogueGen=0;
+/* Voice-first: fetch this group's lines into memory at high priority as
+   soon as the page opens. On the owner's slow link the 29 models +
+   textures saturate the connection; without this the mp3s queued
+   behind them and the text typed on in silence (real-device 1224). */
+const loadVoiceCache={};
+function preloadLoadGroup(idx){
+ LOAD_GROUPS[idx].forEach((_,i)=>{
+  const key=(idx+1)+'-'+i,url='assets-opt/audio/loading/g'+key+'.mp3';
+  if(loadVoiceCache[key])return;
+  loadVoiceCache[key]=fetch(url,{priority:'high'})
+   .then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()})
+   .then(b=>URL.createObjectURL(b)).catch(()=>url)});
+}
+preloadLoadGroup(loadGroupIdx);
 async function playLoadDialogue(advance){
  {if(loadDialogueStarted)return;loadDialogueStarted=true;
   document.getElementById('loadtap').style.display='none';loadBtns.style.display='none';
   if(window.__bgm)window.__bgm.duck=.16}
- if(advance){loadGroupIdx=(loadGroupIdx+1)%LOAD_GROUPS.length;window.__loadGroup=loadGroupIdx+1}
+ if(advance){loadGroupIdx=(loadGroupIdx+1)%LOAD_GROUPS.length;window.__loadGroup=loadGroupIdx+1;preloadLoadGroup(loadGroupIdx)}
  document.getElementById('loadagain').style.display='none';
  const gen=++loadDialogueGen;
  const box=document.getElementById('loaddialogue');box.innerHTML='';box.classList.add('on');
@@ -864,15 +878,35 @@ async function playLoadDialogue(advance){
   const enEl=div.querySelector('.en'),zhEl=div.querySelector('.zh');
   let dur=Math.max(950,en.length*72),ended=null;
   {
-   const a=new Audio('assets-opt/audio/loading/g'+(loadGroupIdx+1)+'-'+i+'.mp3');
+   const key=(loadGroupIdx+1)+'-'+i;
+   const src=await Promise.race([loadVoiceCache[key]||Promise.resolve('assets-opt/audio/loading/g'+key+'.mp3'),
+    new Promise(r=>setTimeout(()=>r('assets-opt/audio/loading/g'+key+'.mp3'),6000))]);
+   if(gen!==loadDialogueGen||degraded)return;
+   const a=new Audio(src);
    loadDialogueAudio=a;window.__loadVoice=a;
    const meta=new Promise(r=>{a.addEventListener('loadedmetadata',()=>{if(isFinite(a.duration))dur=a.duration*1000;r()},{once:true});
     a.addEventListener('error',r,{once:true});setTimeout(r,900)});
    ended=new Promise(r=>{a.addEventListener('ended',r,{once:true});
     a.addEventListener('error',r,{once:true})});
-   a.volume=1;a.play().catch(err=>{window.__loadVoiceError=String(err&&err.name||err)});
+   /* wait for real playback before a single letter types: text must
+      never run ahead of a buffering/refused voice again */
+   let playErr=null;
+   const playing=new Promise(r=>{a.addEventListener('playing',()=>r(true),{once:true});
+    a.addEventListener('error',()=>r(false),{once:true})});
+   a.volume=1;
+   const refused=new Promise(r=>a.play().then(()=>r(false),
+    err=>{playErr=err;window.__loadVoiceError=String(err&&err.name||err);r(true)}));
+   const heard=await Promise.race([playing,refused.then(b=>!b),
+    new Promise(r=>setTimeout(()=>r(a.currentTime>0&&!a.paused),12000))]);
    await meta;
-   if(gen!==loadDialogueGen){a.pause();return}}
+   if(gen!==loadDialogueGen){a.pause();return}
+   if(!heard||playErr){
+    /* browser refused: stop, offer a real tap that replays with voice */
+    loadDialogueStarted=false;loadDialogueGen++;
+    const tap=document.getElementById('loadtap');
+    tap.textContent='🔊 点我听他们说';tap.style.display='block';
+    box.innerHTML='';box.classList.remove('on');
+    return}}
   const t0=performance.now();
   await new Promise(r=>{const tick=()=>{if(degraded||gen!==loadDialogueGen)return r();
     const k=Math.min(1,(performance.now()-t0)/Math.max(420,dur-160));
@@ -1488,7 +1522,7 @@ async function buildHeroes(){
  window.__stage='assets-done';
  await loadDialogueDone;
  window.__stage='done';window.__ready=true;
- loadEl.style.display='none';
+ loadEl.style.display='none';bgmStart();
 }
 /* ---------- cat state & controls ---------- */
 const catState={pos:new THREE.Vector3(1.45,0,1.75),velY:0,heading:3.6,ground:0,air:false,guide:null,walkPhase:0,speed:0};
@@ -1589,10 +1623,12 @@ actPrompt.addEventListener('pointerdown',e=>e.stopPropagation());
 actPrompt.addEventListener('click',e=>{e.stopPropagation();if(promptId)triggerInteract(promptId)});
 /* B4 common-room music loop + fireplace/wind ambient; starts on first gesture, ducks under voice */
 const bgm={music:null,amb:null,on:true,started:false,duck:1};
-function bgmStart(){if(bgm.started||!bgm.on)return;bgm.started=true;
+function bgmStart(){if(bgm.started||!bgm.on)return;
+ if(!window.__ready&&loadEl.style.display!=='none')return; /* voices first */
+ bgm.started=true;
  try{bgm.music=new Audio('assets-opt/audio/music-b4.mp3');bgm.music.loop=true;bgm.music.volume=.30;
   bgm.amb=new Audio('assets-opt/audio/ambient-fire-wind.mp3');bgm.amb.loop=true;bgm.amb.volume=.5;
-  bgm.music.play().catch(()=>{});bgm.amb.play().catch(()=>{})}catch(e){}}
+  bgm.music.play().catch(()=>{bgm.started=false});bgm.amb.play().catch(()=>{})}catch(e){bgm.started=false}}
 addEventListener('pointerdown',bgmStart);addEventListener('keydown',bgmStart);
 document.getElementById('music').addEventListener('click',e=>{e.stopPropagation();
  bgm.on=!bgm.on;e.currentTarget.textContent=bgm.on?'♪':'✕';e.currentTarget.style.opacity=bgm.on?1:.55;
