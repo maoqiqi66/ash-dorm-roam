@@ -1974,27 +1974,35 @@ const portraitBubble=document.getElementById('portraitbubble');
 const portraitTalk={next:performance.now()+(new URLSearchParams(location.search).has('portrait')?800:9000),
  until:0,pi:0,cur:null,audio:null,voiceLine:null};
 window.__portraitTalk=portraitTalk;window.__portraits=()=>ashRefs.portraits;
+let audioUnlocked=false;
+addEventListener('pointerdown',()=>{audioUnlocked=true});
+addEventListener('keydown',()=>{audioUnlocked=true});
 window.__portraitStop=()=>{if(portraitTalk.audio){try{portraitTalk.audio.pause()}catch(e){}portraitTalk.audio=null}
  if(portraitTalk.cur){portraitTalk.cur=null;portraitBubble.style.display='none';portraitTalk.next=performance.now()+12000}};
 function updatePortraitTalk(now){
+ if(!window.__ready)return; /* never mutter or burn cooldowns behind loading gate */
  if(!ashRefs.portraits||!ashRefs.portraits.length)return;
+ let nearP=null,nearD=3.4,nearI=-1;
+ ashRefs.portraits.forEach((q,i)=>{const d=Math.hypot(catState.pos.x-q.pos.x,catState.pos.z-q.pos.z);
+  if(d<nearD&&now>(q.nearCoolUntil||0)){nearD=d;nearP=q;nearI=i}});
  if(portraitTalk.cur){
   if(now>portraitTalk.until){portraitTalk.cur=null;portraitTalk.audio=null;portraitBubble.style.display='none';
    portraitTalk.next=now+14000+Math.random()*9000;return}
-  const v=portraitTalk.cur.pos.clone();v.y+=.38;camera.updateMatrixWorld();v.project(camera);
-  if(v.z>1||v.x<-1.05||v.x>1.05||v.y<-1.05||v.y>1.05){portraitBubble.style.display='none';return}
-  portraitBubble.style.display='block';
-  portraitBubble.style.left=Math.min(innerWidth-170,Math.max(170,(v.x*.5+.5)*innerWidth))+'px';
-  /* keep bubble in upper area, never over Ash bottom subtitle bar */
-  portraitBubble.style.top=Math.min(innerHeight-190,Math.max(118,(-v.y*.5+.5)*innerHeight))+'px';return}
- let nearP=null,nearD=2.8,nearI=-1;
- ashRefs.portraits.forEach((q,i)=>{const d=Math.hypot(catState.pos.x-q.pos.x,catState.pos.z-q.pos.z);
-  if(d<nearD&&now>(q.coolUntil||0)){nearD=d;nearP=q;nearI=i}});
+  /* walking up to a portrait interrupts distant bubble-only muttering */
+  if(nearP&&nearP!==portraitTalk.cur&&!portraitTalk.audio){
+   portraitTalk.cur=null;portraitBubble.style.display='none'}
+  else{
+   const v=portraitTalk.cur.pos.clone();v.y+=.38;camera.updateMatrixWorld();v.project(camera);
+   if(v.z>1){portraitBubble.style.display='none';return}
+   portraitBubble.style.display='block';
+   portraitBubble.style.left=Math.min(innerWidth-170,Math.max(170,(v.x*.5+.5)*innerWidth))+'px';
+   /* keep bubble in upper area, never over Ash bottom subtitle bar */
+   portraitBubble.style.top=Math.min(innerHeight-190,Math.max(118,(-v.y*.5+.5)*innerHeight))+'px';return}}
  if(!nearP&&now<portraitTalk.next)return;
  if(now<subtitleHoldUntil){if(!nearP)portraitTalk.next=now+4000;return}
  const idx=nearP?nearI:(portraitTalk.pi%ashRefs.portraits.length);
  const P=ashRefs.portraits[idx],V=PORTRAIT_VOICE[idx];
- P.coolUntil=now+26000;
+ if(nearP)P.nearCoolUntil=now+14000;else P.coolUntil=now+26000;
  P.li=P.li||0;const li=P.li%V.lines.length,line=V.lines[li];P.li++;portraitTalk.pi++;
  portraitTalk.cur=P;portraitTalk.voiceLine={key:V.key,idx:li+1,en:line[0],near:!!nearP};
  portraitTalk.until=now+6500;
@@ -2003,7 +2011,7 @@ function updatePortraitTalk(now){
  portraitBubble.querySelector('.zh').textContent=line[1];
  portraitBubble.style.left='50%';portraitBubble.style.top='118px';
  portraitBubble.style.display='block';
- if(nearP&&bgm.started){
+ if(nearP&&audioUnlocked){
   const file='portraits/'+V.key+'-'+String(li+1).padStart(2,'0')+'.mp3';
   try{const a=new Audio('assets-opt/audio/'+file);portraitTalk.audio=a;bgm.duck=.35;
    a.addEventListener('loadedmetadata',()=>{if(isFinite(a.duration)&&portraitTalk.audio===a)portraitTalk.until=performance.now()+(a.duration+2)*1000});
