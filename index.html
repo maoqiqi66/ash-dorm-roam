@@ -866,7 +866,7 @@ async function playLoadDialogue(withVoice,advance){
     a.addEventListener('error',r,{once:true});setTimeout(r,900)});
    ended=new Promise(r=>{a.addEventListener('ended',r,{once:true});
     a.addEventListener('error',r,{once:true})});
-   a.play().catch(()=>{});
+   a.volume=1;a.play().catch(err=>{window.__loadVoiceError=String(err&&err.name||err)});
    await meta;
    if(gen!==loadDialogueGen){a.pause();return}}
   const t0=performance.now();
@@ -889,10 +889,15 @@ async function playLoadDialogue(withVoice,advance){
  loadDialogueResolve();
  if(window.__stage!=='assets-done'&&!degraded)document.getElementById('loadagain').style.display='block'}
 document.getElementById('loadtap').addEventListener('click',()=>playLoadDialogue(true));
+/* again is a user gesture too: next group must play WITH voice, never silent */
 document.getElementById('loadagain').addEventListener('click',()=>{
  if(loadDialogueStarted){loadDialogueStarted=false;
-  loadDialogueDone=new Promise(r=>loadDialogueResolve=r);playLoadDialogue(true,true)}
- else playLoadDialogue(false,true)});
+  loadDialogueDone=new Promise(r=>loadDialogueResolve=r)}
+ playLoadDialogue(true,true)});
+/* first tap anywhere on the loading page unlocks + starts the voiced dialogue */
+loadEl.addEventListener('click',e=>{
+ if(e.target.closest('#loadretry,#loadskip,#loadagain'))return;
+ if(!loadDialogueStarted)playLoadDialogue(true)});
 if(new URLSearchParams(location.search).has('shot'))setTimeout(()=>{loadDialogueStarted=true;loadDialogueResolve()},50);
 else{const fams=['PaperKalam','PaperDancing','PaperArchitects','PaperGreatVibes','PaperShadows'];
  Promise.race([Promise.all(fams.map(f=>document.fonts.load('30px '+f).catch(()=>{}))),
